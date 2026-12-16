@@ -1,5 +1,6 @@
 """A compact, draggable Pip workspace for the JARVIS desktop assistant."""
 import queue
+import threading
 
 
 COLORS = {
@@ -13,20 +14,29 @@ COLORS = {
 
 
 class UI:
-    def __init__(self, scale=1.0, on_stop=None, on_quit=None, on_submit=None, on_listen=None, on_screen_share=None):
+    def __init__(self, scale=1.0, on_stop=None, on_quit=None, on_submit=None, on_listen=None, on_screen_share=None, on_camera_share=None):
         import tkinter as tk
 
         self.tk = tk
         self.q = queue.Queue()
         self.state = "idle"
         self.on_stop, self.on_quit = on_stop, on_quit
-        self.on_submit, self.on_listen, self.on_screen_share = on_submit, on_listen, on_screen_share
+        self.on_submit, self.on_listen, self.on_screen_share, self.on_camera_share = on_submit, on_listen, on_screen_share, on_camera_share
         self.screen_sharing = False
+        self.camera_sharing = False
+        self.camera_ready = False
+        self._video_lock = threading.Lock()
+        self._latest_video_frame = None
+        self._camera_photo = None
         self.scale = max(0.5, min(1.5, float(scale)))
         self.root = tk.Tk()
         screen_w, screen_h = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        self.screen_height = screen_h
         self.width = max(280, min(int(420 * self.scale), screen_w - 20))
         self.height = max(280, min(int(380 * self.scale), screen_h - 80))
+        self.video_height = max(120, min(int(218 * self.scale), screen_h - self.height - 70))
+        self.height_with_video = min(screen_h - 16, self.height + self.video_height + 14)
+        self.video_visible = False
         self.collapsed = False
         self.root.overrideredirect(True)
         self.root.attributes("-topmost", True)
@@ -64,6 +74,12 @@ class UI:
         self._bind_drag(self.pet)
         for widget in brand.winfo_children():
             self._bind_drag(widget)
+
+        self.video_panel = tk.Frame(self.shell, bg="#11151b", highlightbackground="#343b4a", highlightthickness=1)
+        self.video_label = tk.Label(self.video_panel, text="Camera preview appears here when Virtual Reality is on.", bg="#11151b", fg="#a7a7a7", font=("Segoe UI", 8), height=4)
+        self.video_label.pack(fill="both", expand=True, padx=5, pady=5)
+        self._bind_drag(self.video_panel)
+        self._bind_drag(self.video_label)
 
         self.body = tk.Frame(self.shell, bg="#202123")
         self.body.pack(fill="both", expand=True)
@@ -110,6 +126,9 @@ class UI:
         self.actions.pack(fill="x", padx=8, pady=(0, 8))
         self.screen_button = self._button(self.actions, "Screen off", self._toggle_screen_share)
         self.screen_button.pack(side="left")
+        self.camera_button = self._button(self.actions, "Camera AI off", self._toggle_camera_share)
+        self.camera_button.configure(state="disabled", disabledforeground="#77797f")
+        self.camera_button.pack(side="left", padx=(5, 0))
         self.mic_button = self._button(self.actions, "🎙  Speak", self._listen)
         self.mic_button.pack(side="left", padx=(5, 0))
         self.stop_button = self._button(self.actions, "Stop", self._stop)
@@ -202,6 +221,67 @@ class UI:
         if self.on_screen_share:
             self.on_screen_share(self.screen_sharing)
 
+    def _toggle_camera_share(self):
+        if not self.camera_ready:
+            return
+        if not self.camera_sharing:
+            from tkinter import messagebox
+            proceed = messagebox.askyesno(
+                "Share camera images with JARVIS?",
+                "The live camera preview stays on this computer. While Camera AI is on, JARVIS sends one current camera image with each active AI step so it can answer visual requests. Images are not saved by the desktop app. Turn this off at any time.",
+                parent=self.root,
+            )
+            if not proceed:
+                return
+        self.camera_sharing = not self.camera_sharing
+        self.camera_button.configure(
+            text="Camera AI on" if self.camera_sharing else "Camera AI off",
+            bg="#dbe5ff" if self.camera_sharing else "#34363a",
+            fg="#151820" if self.camera_sharing else "#ededed",
+        )
+        if self.on_camera_share:
+            self.on_camera_share(self.camera_sharing)
+
+    def set_camera_ready(self, ready):
+        self.q.put(("camera_ready", bool(ready)))
+
+    def set_video_frame(self, jpeg):
+        with self._video_lock:
+            self._latest_video_frame = jpeg
+
+    def _set_video_visible(self, visible):
+        visible = bool(visible)
+        if visible == self.video_visible:
+            return
+        old_height = self.height_with_video if self.video_visible else self.height
+        self.video_visible = visible
+        if visible:
+            self.video_panel.pack(fill="x", padx=12, pady=(5, 2), before=self.body)
+        else:
+            self.video_panel.pack_forget()
+        new_height = self.height_with_video if visible else self.height
+        if not self.collapsed:
+            x, y = self.root.winfo_x(), self.root.winfo_y()
+            y = max(8, min(self.screen_height - new_height - 8, y - (new_height - old_height)))
+            self.root.geometry(f"{self.width}x{new_height}+{x}+{y}")
+
+    def _show_video_frame(self, jpeg):
+        try:
+            from io import BytesIO
+            from PIL import Image, ImageTk
+            with Image.open(BytesIO(jpeg)) as source:
+                source = source.convert("RGB")
+                target_width = max(220, self.width - 38)
+                target_height = max(110, self.video_height - 12)
+                resampling = getattr(Image, "Resampling", Image)
+                source.thumbnail((target_width, target_height), resampling.LANCZOS)
+                self._camera_photo = ImageTk.PhotoImage(source)
+            self.video_label.configure(image=self._camera_photo, text="", height=1)
+            self._set_video_visible(True)
+        except Exception as error:
+            self.video_label.configure(image="", text=f"Camera preview unavailable: {error}")
+            self._set_video_visible(True)
+
     def _stop(self):
         if self.on_stop:
             self.on_stop()
@@ -216,7 +296,8 @@ class UI:
         if self.collapsed:
             self.dock.destroy()
             self.shell.pack_forget()
-            self.root.geometry(f"{self.width}x{self.height}")
+            target_height = self.height_with_video if self.video_visible else self.height
+            self.root.geometry(f"{self.width}x{target_height}")
             self.shell.pack(fill="both", expand=True)
             self.collapsed = False
             return
@@ -298,8 +379,23 @@ class UI:
                 elif kind == "show":
                     self.root.deiconify()
                     self.root.attributes("-topmost", True)
+                elif kind == "camera_ready":
+                    self.camera_ready = payload
+                    self.camera_button.configure(state="normal" if payload else "disabled")
+                    if not payload and self.camera_sharing:
+                        self.camera_sharing = False
+                        self.camera_button.configure(text="Camera AI off", bg="#34363a", fg="#ededed")
+                        if self.on_camera_share:
+                            self.on_camera_share(False)
+                    if not payload:
+                        self._set_video_visible(False)
         except queue.Empty:
             pass
+        with self._video_lock:
+            frame = self._latest_video_frame
+            self._latest_video_frame = None
+        if frame:
+            self._show_video_frame(frame)
         self.root.after(60, self._tick)
 
     def run(self):

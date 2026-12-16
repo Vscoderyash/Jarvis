@@ -6,7 +6,8 @@ const https = require('node:https');
 const { isIP } = require('node:net');
 const { Readable } = require('node:stream');
 const FAST_PREFERRED = ['nvidia/nemotron-3.5-bolt-e4b','nvidia/nemotron-3.5-lightning-30b-a3b'];
-const PREFERRED = [...FAST_PREFERRED,'nvidia/nemotron-3-nano-30b-a3b','nvidia/nemotron-3-super-120b-a12b','qwen/qwen3-next-80b-a3b-instruct','meta/llama-3.2-3b-instruct'];
+const SMART_PREFERRED = ['nvidia/nemotron-3.5-lightning-30b-a3b','nvidia/nemotron-3-super-120b-a12b','qwen/qwen3-next-80b-a3b-instruct','nvidia/nemotron-3-nano-30b-a3b','meta/llama-3.2-3b-instruct'];
+const PREFERRED = [...FAST_PREFERRED,...SMART_PREFERRED];
 const VISION_PREFERRED = ['nvidia/nemotron-3.5-super-vl-120b-a12b','nvidia/llama-3.1-nemotron-nano-vl-8b-v1','meta/llama-3.2-11b-vision-instruct'];
 const RETIRED_MODELS = new Set(['meta/llama-3.1-8b-instruct','meta/llama-3.1-70b-instruct','meta/llama-3.3-70b-instruct','nvidia/llama-3.3-nemotron-super-49b-v1.5','mistralai/mistral-large-2-instruct','qwen/qwen2.5-coder-32b-instruct','01-ai/yi-large']);
 const UNUSABLE_MODEL = /(embed|rerank|reward|guard|safety|parse|pii|translate|asr|tts|image|video|pose|detection|classifier)/i;
@@ -107,7 +108,9 @@ async function liveModels(key, useSharedCache = true) {
 function pick(live, agent, smart, vision = false) {
   const preferred = vision
     ? VISION_PREFERRED
-    : [...new Set([...(agent && !smart ? FAST_PREFERRED : []), process.env.NVIDIA_MODEL, ...PREFERRED].filter(Boolean))];
+    : agent
+      ? [...new Set([...(smart ? SMART_PREFERRED : FAST_PREFERRED), process.env.NVIDIA_MODEL, ...PREFERRED].filter(Boolean))]
+      : [...new Set([process.env.NVIDIA_MODEL, ...PREFERRED].filter(Boolean))];
   const usable = id => typeof id === 'string' && !RETIRED_MODELS.has(id) && !UNUSABLE_MODEL.test(id) && (vision ? /(vision|\bvl\b)/i.test(id) : !/(vision|\bvl\b)/i.test(id));
   if (!live) return preferred.filter(usable).slice(0, vision ? 3 : 6);
   const present = preferred.filter(id => live.has(id) && usable(id));

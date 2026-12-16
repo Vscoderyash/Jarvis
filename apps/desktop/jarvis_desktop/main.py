@@ -55,35 +55,38 @@ class App:
         self.cfg = load_cfg()
         self.running, self.active_until = True, 0.0
         self.screen_sharing = False
+        self.camera_sharing = False
         self.pending_tasks = queue.Queue()
         self.asking_user = threading.Event()
         self.command_lock = threading.Lock()
         self.mic_lock = threading.Lock()
         self.wake = make_wake(self.cfg)
+        self.ui = None
         self.mouth = Mouth(self.cfg, self.log)
         self.bridge = Bridge(self.cfg["bridge_port"], on_say=self.mouth.say, log=self.log)
-        self.tools = Tools(say=self.say, bridge=self.bridge, confirm=self.confirm, log=self.log)
+        self.hand_control = HandController(
+            on_state=self.on_hand_state,
+            log=self.log,
+            camera_index=self.cfg.get("camera_index", 0),
+            settings=self.cfg,
+            on_frame=self.on_camera_frame,
+        )
+        self.tools = Tools(say=self.say, bridge=self.bridge, confirm=self.confirm, log=self.log, on_camera_label=self.hand_control.set_face_label)
         self.memory = Memory()
         self.brain = Brain(
             self.cfg, self.tools, self.say, self.ask_user, self.log, memory=self.memory,
             screen_capture=self.capture_screen_for_vision, screen_enabled=lambda: self.screen_sharing,
-        )
-        self.hand_control = HandController(
-            on_state=lambda active, text: self.state("vr" if active else "idle", text),
-            log=self.log,
-            camera_index=self.cfg.get("camera_index", 0),
-            settings=self.cfg,
+            camera_capture=self.hand_control.latest_frame_base64, camera_enabled=lambda: self.camera_sharing,
         )
         self.awaiting_lesson, self.hints = False, 0
         self.ears = None
-        self.ui = None
         if use_ui:
             try:
                 from ui import UI
                 self.ui = UI(
                     self.cfg["ui_scale"], on_stop=self.stop_task, on_quit=self.quit,
                     on_submit=self.submit_ui, on_listen=self.activate_listening,
-                    on_screen_share=self.set_screen_sharing,
+                    on_screen_share=self.set_screen_sharing, on_camera_share=self.set_camera_sharing,
                 )
             except Exception as e:
                 self.log(f"(no window UI: {e})")
@@ -133,6 +136,20 @@ class App:
             self.brain.revoke_screen()
         state = "busy" if self.command_lock.locked() else "idle"
         self.state(state, "Screen sharing on · images are sent only during active tasks" if self.screen_sharing else "Screen sharing off")
+    def set_camera_sharing(self, enabled):
+        self.camera_sharing = bool(enabled)
+        state = "busy" if self.command_lock.locked() else "idle"
+        self.state(state, "Camera AI on · temporary frames are sent during active tasks" if self.camera_sharing else "Camera AI off · preview stays on this computer")
+    def on_hand_state(self, active, text):
+        self.state("vr" if active else "idle", text)
+        if self.ui:
+            self.ui.set_camera_ready(active and bool(self.hand_control.latest_frame_base64()))
+        if not active and self.camera_sharing:
+            self.set_camera_sharing(False)
+    def on_camera_frame(self, frame):
+        if self.ui:
+            self.ui.set_video_frame(frame)
+            self.ui.set_camera_ready(frame is not None)
     def capture_screen_for_vision(self):
         ui = self.ui
         if ui:

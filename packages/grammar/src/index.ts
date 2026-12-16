@@ -14,6 +14,7 @@ export type ParsedCommand =
   | { t: 'math'; e: string }
   | { t: 'agent'; goal: string }
   | { t: 'vr'; op: 'start' | 'stop' | 'pause' | 'resume' | 'keyboard' | 'browse' }
+  | { t: 'cameraLabel'; text: string }
   | { t: 'nth'; n: number; kind: string }
   | { t: 'type'; text: string; q?: string; submit: boolean }
   | { t: 'reference'; op: 'click' | 'open' | 'newtab' };
@@ -65,6 +66,8 @@ export function parseCmd(text: string): ParsedCommand | null {
   if (/^(?:pause|suspend|freeze)\s+(?:the\s+)?(?:virtual reality|vr)(?:\s+mode)?$/i.test(s)) return { t: 'vr', op: 'pause' };
   if (/^(?:resume|continue)\s+(?:the\s+)?(?:virtual reality|vr)(?:\s+mode)?$/i.test(s)) return { t: 'vr', op: 'resume' };
   if (/^(?:(?:air|virtual) keyboard|keyboard mode|typing mode)$/i.test(s)) return { t: 'vr', op: 'keyboard' };
+  if (/^(?:remove|hide|clear)\s+(?:the\s+)?(?:camera\s+)?(?:label|overlay)$/i.test(s)) return { t: 'cameraLabel', text: '' };
+  if ((m = s.match(/^(?:add|put|show|write|place)\s+(?:(?:a|the|my|our)\s+)?(?:(?:name|label|text)(?:\s+(?:is|to))?\s+)?["“']?(.+?)["”']?\s+(?:above|over)\s+(?:my|our)\s+head$/i))) return { t: 'cameraLabel', text: m[1].trim() };
   if (/^(?:browse|pointer|mouse) mode$/i.test(s)) return { t: 'vr', op: 'browse' };
   if (/^(?:virtual reality|vr(?:\s+mode)?|(?:start|enable|activate|turn on)\s+(?:virtual reality|vr)(?:\s+mode)?)$/i.test(s)) return { t: 'vr', op: 'start' };
   if (/^(?:stop|disable|turn off|close)\s+(?:virtual reality|vr)(?:\s+mode)?$/i.test(s)) return { t: 'vr', op: 'stop' };

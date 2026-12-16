@@ -1,4 +1,5 @@
 """Optional on-device camera hand tracking for desktop mouse control."""
+import base64
 import math
 import os
 import pathlib
@@ -90,8 +91,9 @@ def _download_model():
 class HandController:
     """Move the desktop pointer with the index tip; pinch and release to click."""
 
-    def __init__(self, on_state=None, log=print, camera_index=0, settings=None):
+    def __init__(self, on_state=None, log=print, camera_index=0, settings=None, on_frame=None):
         self.on_state = on_state
+        self.on_frame = on_frame
         self.log = log
         self.camera_index = int(camera_index or 0)
         settings = settings or {}
@@ -111,6 +113,23 @@ class HandController:
         self._active = False
         self._last_message = ""
         self._keyboard_mode = False
+        self._frame_lock = threading.Lock()
+        self._latest_frame = ""
+        self._face_label = ""
+
+    def latest_frame_base64(self):
+        with self._frame_lock:
+            return self._latest_frame
+
+    def set_face_label(self, text):
+        with self._lock:
+            active = bool(self._thread and self._thread.is_alive()) and not self._stop_event.is_set()
+        if not active:
+            return "Start Virtual Reality camera control before adding a camera label."
+        value = " ".join(str(text or "").split())[:48]
+        with self._frame_lock:
+            self._face_label = value
+        return "Removed the label from the camera preview." if not value else f"Showing “{value}” above the face in the local camera preview."
 
     def _set_state(self, active, message):
         with self._lock:
@@ -166,7 +185,7 @@ class HandController:
         return True, "Virtual Reality stopped."
 
     def _run(self):
-        cap = detector = cv2 = pyautogui = None
+        cap = detector = cv2 = pyautogui = face_cascade = None
         mouse_down = False
         pinch_kind = pinch_candidate = None
         pinch_stable_frames = 0
@@ -178,6 +197,9 @@ class HandController:
         end_message = "Virtual Reality is off."
         last_status_at = 0.0
         smooth_x = smooth_y = None
+        last_face_scan = 0.0
+        last_preview_at = 0.0
+        face_boxes = ()
         try:
             try:
                 import cv2 as cv2_module
@@ -186,6 +208,11 @@ class HandController:
                 cv2, pyautogui = cv2_module, pyautogui_module
             except ImportError as error:
                 raise RuntimeError("Virtual Reality needs OpenCV, MediaPipe, and PyAutoGUI. Run install_windows.bat again, or install apps/desktop/requirements-vr.txt in JARVIS's venv.") from error
+            try:
+                face_cascade = cv2.CascadeClassifier(os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml"))
+                if face_cascade.empty(): face_cascade = None
+            except Exception:
+                face_cascade = None
 
             self._set_state(True, "Loading local hand tracking… first use downloads the model.")
             model_path = _download_model()
@@ -379,6 +406,38 @@ class HandController:
 
                 cv2.putText(frame, "JARVIS VIRTUAL REALITY  |  " + cursor_text, (12, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (235, 240, 255), 2, cv2.LINE_AA)
                 cv2.putText(frame, "P: pause  |  K: keyboard  |  Q: stop", (12, height - 14), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (200, 210, 230), 1, cv2.LINE_AA)
+                with self._frame_lock:
+                    face_label = self._face_label
+                if face_label:
+                    if face_cascade is not None and now - last_face_scan >= 0.2:
+                        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+                        try:
+                            face_boxes = face_cascade.detectMultiScale(gray, scaleFactor=1.12, minNeighbors=5, minSize=(48, 48))
+                        except Exception:
+                            face_boxes = ()
+                        last_face_scan = now
+                    if len(face_boxes):
+                        face_x, face_y, face_w, _face_h = max(face_boxes, key=lambda box: int(box[2]) * int(box[3]))
+                        text_size = cv2.getTextSize(face_label, cv2.FONT_HERSHEY_SIMPLEX, 0.68, 2)[0]
+                        label_x = max(4, min(width - text_size[0] - 10, int(face_x + face_w / 2 - text_size[0] / 2)))
+                        label_y = max(52, int(face_y) - 12)
+                    else:
+                        text_size = cv2.getTextSize(face_label, cv2.FONT_HERSHEY_SIMPLEX, 0.68, 2)[0]
+                        label_x, label_y = max(4, (width - text_size[0]) // 2), 72
+                    cv2.rectangle(frame, (label_x - 7, label_y - text_size[1] - 8), (label_x + text_size[0] + 7, label_y + 5), (25, 30, 44), -1)
+                    cv2.putText(frame, face_label, (label_x, label_y), cv2.FONT_HERSHEY_SIMPLEX, 0.68, (236, 244, 255), 2, cv2.LINE_AA)
+                if self.on_frame and now - last_preview_at >= 0.12:
+                    try:
+                        ok, encoded = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 66])
+                        if ok:
+                            image_bytes = encoded.tobytes()
+                            with self._frame_lock:
+                                self._latest_frame = base64.b64encode(image_bytes).decode("ascii")
+                            try: self.on_frame(image_bytes)
+                            except Exception: pass
+                    except Exception:
+                        pass
+                    last_preview_at = now
                 cv2.imshow("JARVIS Virtual Reality", frame)
                 key = cv2.waitKey(1) & 0xFF
                 if key == ord("q"):
@@ -402,6 +461,11 @@ class HandController:
                 message = "Virtual Reality stopped by the PyAutoGUI corner failsafe."
             end_message = message
         finally:
+            with self._frame_lock:
+                self._latest_frame = ""
+            if self.on_frame:
+                try: self.on_frame(None)
+                except Exception: pass
             if mouse_down and pyautogui:
                 try:
                     pyautogui.mouseUp()

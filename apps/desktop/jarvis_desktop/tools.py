@@ -25,6 +25,7 @@ TOOL_DOC = """- open_app {"name"}: open an application (e.g. notepad, chrome, sp
 - press_keys {"keys":["ctrl","s"]}: press a key or shortcut.
 - click_at {"x":0-1,"y":0-1,"label":"visible control","button":"left|right|middle"}: click a point in the shared screen image. Only use when a screen image is attached.
 - move_mouse {"x":0-1,"y":0-1}: move the pointer to a normalized screen location, only when a screen image is attached.
+- camera_label {"text":"short name or phrase"}: place a label above the face in the live JARVIS camera preview. This only changes the local preview, not the desktop or other apps. Use an empty string to remove it.
 - scroll {"dir":"up|down"}
 - media {"op":"playpause|next|prev"}
 - volume {"op":"up|down|mute|set","n":0-100}
@@ -47,9 +48,10 @@ TOOL_DOC = """- open_app {"name"}: open an application (e.g. notepad, chrome, sp
 
 
 class Tools:
-    def __init__(self, say, bridge=None, confirm=None, log=print, on_target=None):
+    def __init__(self, say, bridge=None, confirm=None, log=print, on_target=None, on_camera_label=None):
         self.say, self.bridge, self.confirm, self.log = say, bridge, confirm or (lambda q: False), log
         self.on_target = on_target
+        self.on_camera_label = on_camera_label
         self._pg = None
         self._vision_input_tick = None
         self._vision_cursor = None
@@ -211,6 +213,12 @@ class Tools:
         width, height = self.pg.size()
         self.pg.moveTo(round(nx * (width - 1)), round(ny * (height - 1)), duration=0.12)
         return "moved pointer to the requested screen location"
+
+    def t_camera_label(self, text=""):
+        if not self.on_camera_label:
+            return "The live camera preview is unavailable. Start Virtual Reality camera control first."
+        value = re.sub(r"\s+", " ", str(text or "")).strip()[:48]
+        return self.on_camera_label(value)
 
     def t_scroll(self, dir="down"):
         self.pg.scroll(-600 if dir == "down" else 600); return f"scrolled {dir}"
