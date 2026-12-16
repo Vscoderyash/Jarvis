@@ -1,0 +1,35 @@
+{
+  "name": "jarvis-workspace",
+  "version": "2.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "workspaces": [
+    "apps/extension",
+    "packages/grammar",
+    "packages/schema"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "npm run typecheck --workspace @jarvis/grammar && npm run typecheck --workspace @jarvis/schema && npm run typecheck --workspace @jarvis/extension",
+    "build:extension": "npm run build --workspace @jarvis/extension",
+    "package:extension": "npm run zip --workspace @jarvis/extension && node scripts/package-extension.mjs",
+    "package:desktop": "python scripts/package-desktop.py",
+    "build:reactbits": "node scripts/build-reactbits-ui.mjs",
+    "check": "npm run typecheck && npm test && npm run build:extension"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.7",
+    "ajv": "8.20.0",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.0"
+  },
+  "dependencies": {
+    "mammoth": "1.13.0",
+    "pdfjs-dist": "6.5.438"
+  }
+}

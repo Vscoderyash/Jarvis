@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#15161a">
+  <title>JARVIS</title>
+  <style>
+    :root{color-scheme:dark;font:13px/1.45 Inter,system-ui,sans-serif;background:#15161a;color:#eceef3;--bg:#15161a;--panel:#1d1f24;--surface:#24262c;--line:#343740;--text:#eceef3;--muted:#9da2ae;--accent:#9eb9ff;--bright:#dbe5ff}
+    *{box-sizing:border-box}body{width:360px;max-height:min(700px,100dvh);overflow:auto;margin:0;padding:15px;background:var(--bg);color:var(--text);scrollbar-color:#454852 transparent;scrollbar-width:thin}
+    button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .top{display:flex;align-items:center;gap:11px;margin-bottom:14px}.mark{display:grid;width:38px;height:38px;place-items:center;border:1px solid #7194ed66;border-radius:12px;background:linear-gradient(145deg,#253a73,#17213f);color:#c9d8ff;font-size:17px;font-weight:700}.brand{flex:1;min-width:0}.brand h1{margin:0;color:#dbe5ff;font:650 15px/1.15 Inter,system-ui,sans-serif;letter-spacing:.12em}.brand p{margin:4px 0 0;color:var(--muted);font-size:11px}.ready{display:flex;align-items:center;gap:6px;color:#b8e7cf;font-size:11px}.ready:before{content:"";width:7px;height:7px;border-radius:50%;background:#70d6a2;box-shadow:0 0 8px #70d6a255}
+    .task-card,.service-card,.settings{border:1px solid var(--line);border-radius:14px;background:var(--panel)}.task-card{padding:12px}.site-row{display:flex;align-items:center;gap:8px;margin-bottom:9px}.site-label{flex:1;min-width:0;overflow:hidden;color:#c7cbd5;font-size:11px;text-overflow:ellipsis;white-space:nowrap}.text-button{border:0;background:none;color:var(--accent);padding:2px 0;font-size:11px;font-weight:600}.command-row{display:flex;align-items:flex-end;gap:8px}.command-row textarea{width:100%;min-height:64px;max-height:112px;resize:vertical;border:1px solid #3a3d46;border-radius:10px;background:#121317;padding:10px;color:var(--text);font-size:13px;line-height:1.4}.command-row textarea::placeholder{color:#858a97}.run{width:42px;height:42px;flex:none;display:grid;place-items:center;border:0;border-radius:12px;background:var(--bright);color:#11141a;font-size:18px;font-weight:700}.run:disabled{opacity:.4;cursor:default}.hint{margin:8px 1px 0;color:var(--muted);font-size:10.5px}
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.action{min-height:40px;border:1px solid #464954;border-radius:11px;background:var(--surface);color:var(--text);font-weight:600}.action:hover:not(:disabled){background:#2d3038}.action.primary{border-color:transparent;background:var(--bright);color:#151820}.action:disabled{opacity:.45;cursor:default}.service-card{padding:10px 12px;margin-bottom:9px;color:#c4c8d2;font-size:11px}.service-card strong{display:block;margin-bottom:2px;color:#e0e4ed;font-size:12px;font-weight:600}.service-meta{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:10px}.service-meta #version{color:var(--muted)}.service-meta #c{margin-left:auto;text-align:right}
+    .settings{margin:8px 0;overflow:hidden}.settings summary{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 12px;cursor:pointer;list-style:none;color:#e1e4eb;font-size:12px;font-weight:600}.settings summary::-webkit-details-marker{display:none}.settings summary:after{content:"⌄";margin-left:auto;color:var(--muted);font-size:14px}.settings[open] summary:after{content:"⌃"}.settings-body{padding:0 12px 12px;border-top:1px solid #343740}.label{display:block;margin-top:10px;color:#b9bec9;font-size:11px}.settings input,.settings select{width:100%;min-height:36px;margin-top:5px;border:1px solid #3a3d46;border-radius:9px;background:#141519;padding:8px 10px;color:var(--text)}.settings input[type=checkbox]{width:16px;min-height:16px;margin:0;accent-color:#9eb9ff}.check-row{display:flex;align-items:flex-start;gap:9px;margin-top:12px;color:#e1e4eb;font-size:11px;line-height:1.4}.check-row span{flex:1}.row{display:flex;gap:7px;margin-top:8px}.row button{flex:1;min-height:36px;border:1px solid #464954;border-radius:10px;background:#30323a;color:#eceef3;font-size:11px;font-weight:600}.row button:hover{background:#3a3d46}.row .accent{border:0;background:var(--bright);color:#11141a}.small-note{display:block;margin-top:8px;color:var(--muted);font-size:10px;line-height:1.45}.training-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.training-row #tr{color:var(--muted);font-size:10px;line-height:1.45}.training-actions{display:flex;gap:6px;margin-top:10px}.training-actions button{flex:1;min-height:34px;border:1px solid #464954;border-radius:9px;background:#30323a;color:#eceef3;font-size:10px;font-weight:600}.training-actions #rs{flex:0 0 auto;color:#ffb4aa}
+    #m{display:block;min-height:18px;margin:10px 2px 0;color:#b7c8ff;font-size:11px;overflow-wrap:anywhere}#m:empty{display:none}#fi{display:none}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="mark" aria-hidden="true">J</div>
+    <div class="brand"><h1>JARVIS</h1><p>Your assistant for this tab</p></div>
+    <span class="ready">Ready</span>
+  </header>
+
+  <section class="task-card" aria-label="Ask JARVIS">
+    <div class="site-row"><span class="site-label" id="activeSite">Current tab</span><button id="siteHelp" class="text-button" type="button" title="Manage website access">Site access</button></div>
+    <label class="sr-only" for="task">Tell JARVIS what to do on this tab</label>
+    <div class="command-row"><textarea id="task" rows="2" maxlength="2000" placeholder="Find, open, click, or do something on this page…"></textarea><button id="run" class="run" type="button" aria-label="Send task" title="Tell JARVIS to do this" disabled>↑</button></div>
+    <p class="hint">Use your own words. JARVIS checks the page and carries out the steps.</p>
+  </section>
+
+  <div class="actions"><button id="w" class="action primary" type="button">Open JARVIS</button><button id="handControls" class="action" type="button">Hand control</button></div>
+
+  <section class="service-card" aria-label="JARVIS connection status">
+    <strong>Connected to the JARVIS service</strong>
+    <div class="service-meta"><span id="version"></span><span id="c" aria-live="polite"></span></div>
+  </section>
+
+  <details class="settings">
+    <summary>Connection and security</summary>
+    <div class="settings-body">
+      <label class="label" for="a">JARVIS access token <span style="color:#858a97">(optional)</span></label>
+      <input id="a" type="password" autocomplete="off" placeholder="Paste your JARVIS access token">
+      <div class="row"><button id="s" class="accent" type="button">Save token</button><button id="t" type="button">Test connection</button></div>
+      <small class="small-note">Provider API keys stay on the server. Only enter a JARVIS access token supplied by your administrator.</small>
+    </div>
+  </details>
+
+  <details class="settings">
+    <summary>Screen awareness</summary>
+    <div class="settings-body">
+      <label class="check-row" for="screenVision"><input id="screenVision" type="checkbox"><span>Share the active tab image during visual tasks</span></label>
+      <small class="small-note">When enabled, JARVIS sends a compressed image of the active tab to the configured JARVIS API for each reasoning step. The extension does not save screenshots. Turn this off any time.</small>
+    </div>
+  </details>
+
+  <details class="settings">
+    <summary>Voice and languages</summary>
+    <div class="settings-body">
+      <label class="label" for="l">Voice input language</label>
+      <select id="l"><option value="">Auto detect</option><option value="en-IN">English (India) + Hinglish</option><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="hi-IN">Hindi</option><option value="es-ES">Spanish</option><option value="fr-FR">French</option><option value="de-DE">German</option><option value="ar-SA">Arabic</option><option value="bn-IN">Bengali</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="ur-PK">Urdu</option></select>
+      <label class="label" for="rl">Reply and translation language</label>
+      <select id="rl"><option value="">Auto (match your message)</option><option value="en-US">English</option><option value="hi-IN">Hindi</option><option value="es-ES">Spanish</option><option value="fr-FR">French</option><option value="de-DE">German</option><option value="ar-SA">Arabic</option><option value="bn-IN">Bengali</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="ur-PK">Urdu</option><option value="ja-JP">Japanese</option><option value="zh-CN">Chinese</option></select>
+      <label class="label" for="v">Spoken reply voice</label><select id="v"></select>
+    </div>
+  </details>
+
+  <details class="settings">
+    <summary>Appearance and response</summary>
+    <div class="settings-body">
+      <label class="label" for="z">Pip size</label><select id="z"><option value="auto">Auto (fits the screen)</option><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select>
+      <label class="label" for="br">Response mode</label><select id="br"><option value="fast">Fast</option><option value="smart">Smart (stronger reasoning)</option></select>
+    </div>
+  </details>
+
+  <details class="settings">
+    <summary>Teach JARVIS</summary>
+    <div class="settings-body">
+      <div class="training-row"><span id="tr">Loading saved shortcuts and facts…</span></div>
+      <div class="training-actions"><button id="ex" type="button">Export</button><button id="im" type="button">Import</button><button id="rs" type="button">Reset learning</button></div>
+    </div>
+  </details>
+  <input type="file" id="fi" accept=".json,application/json">
+  <p id="m" role="status" aria-live="polite"></p>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

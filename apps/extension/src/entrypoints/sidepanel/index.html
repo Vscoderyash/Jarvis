@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pip hand controls</title>
+    <style>
+      :root{color-scheme:dark;font:13px/1.45 Inter,system-ui,sans-serif;background:#181819;color:#ececec}
+      *{box-sizing:border-box}body{margin:0;min-width:280px;padding:16px;background:#181819}
+      header{display:flex;align-items:center;gap:11px;padding:2px 0 15px;border-bottom:1px solid #343538}
+      header svg{width:46px;height:46px;image-rendering:pixelated}header div{display:flex;flex:1;min-width:0;flex-direction:column}header strong{font-size:15px;font-weight:600}header small,.muted{color:#a0a0a0;font-size:12px}header #activeSite{overflow:hidden;color:#b9caff;text-overflow:ellipsis;white-space:nowrap}
+      main{display:flex;flex-direction:column;gap:12px;padding-top:14px}.privacy{border:1px solid #35363a;border-radius:12px;background:#222326;padding:11px;color:#c5c5c5;font-size:12px}
+      .preview{position:relative;overflow:hidden;aspect-ratio:4/3;border:1px solid #3a3b3e;border-radius:14px;background:#101113;isolation:isolate}
+      .tracking-badge{position:absolute;top:8px;left:8px;z-index:4;padding:4px 7px;border:1px solid #ffffff18;border-radius:999px;background:#15161bd9;color:#c8c8c8;font-size:10px;pointer-events:none}.preview:not(.active) .tracking-badge{display:none}
+      #video{display:none;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}.preview.active #video{display:block}
+      #cameraCursor{display:none;position:absolute;left:50%;top:45%;z-index:2;width:20px;height:20px;margin:-10px;border:2px solid #9eb9ff;border-radius:50%;box-shadow:0 0 12px #789cff;pointer-events:none}
+      #previewHint{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;color:#92939a;font-size:12px}.preview.active #previewHint{display:none}
+      #airKeys{position:absolute;inset:42% 4% 4%;z-index:3;display:grid;grid-template-rows:repeat(5,1fr);gap:4px;padding:6px;border:1px solid #ffffff1c;border-radius:10px;background:#17181be0;backdrop-filter:blur(8px)}#airKeys[hidden]{display:none}
+      .key-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px}.air-key{min-width:0;border:1px solid #ffffff17;border-radius:5px;background:#35363a;color:#ececec;font:600 10px system-ui;display:grid;place-items:center}.air-key.special{background:#40434b;color:#c6d2ff}.air-key.hover{background:#aebfff;color:#121318;border-color:#d3dcff;box-shadow:0 0 10px #9eb9ff88}
+      .modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:11px;background:#242528}.mode{padding:8px 10px;border-radius:8px;color:#aaa;font-weight:500}.mode.selected{background:#3a3b3f;color:#fff;box-shadow:0 1px 2px #0006}
+      .actions{display:flex;gap:8px}.actions button{flex:1;border-radius:10px;padding:10px 12px;font-weight:600}.primary{background:#f0f0f0;color:#161616}.secondary{background:#383a3e;color:#ededed}.actions button:disabled{opacity:.45;cursor:default}.permission-help{width:100%;padding:9px 10px;border:1px solid #565b68;border-radius:9px;background:#292c33;color:#cbd5ff;text-align:left;font-size:12px}.permission-help[hidden]{display:none}
+      .camera-choice{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;color:#a0a0a0;font-size:12px}.camera-choice select{min-width:0;width:100%;border:1px solid #35363a;border-radius:9px;background:#222326;color:#ececec;padding:8px;font:inherit}.tracking-settings{border:1px solid #35363a;border-radius:10px;background:#202123;padding:9px 10px}.tracking-settings summary{cursor:pointer;color:#c5c5c5;font-weight:600}.slider-row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;margin-top:10px;color:#aaa;font-size:11px}.slider-row input{grid-column:1/-1;width:100%;accent-color:#9eb9ff}.slider-row output{color:#e5e5e5;font-variant-numeric:tabular-nums}.tracking-tools{display:flex;gap:8px;margin-top:10px}.tracking-tools button{flex:1;border:1px solid #45474d;border-radius:8px;padding:7px;background:#2b2c30;color:#ddd;font-size:11px}.tracking-tools button:disabled{opacity:.45}
+      #status{min-height:34px;padding:9px 10px;border-radius:10px;background:#222326;color:#c8c8c8;font-size:12px}#status[data-kind="error"]{color:#ffb3a9}
+      .help-details{border:1px solid #35363a;border-radius:10px;background:#202123;padding:0 10px}.help-details summary{padding:9px 0;cursor:pointer;color:#c5c5c5;font-size:12px;font-weight:600}.help{margin:0;padding:0 0 8px 18px;color:#a4a4a4;font-size:12px}.help li{margin:5px 0}.foot{border-top:1px solid #343538;padding-top:10px;color:#888;font-size:11px}
+      button:focus-visible{outline:2px solid #b4c5ff;outline-offset:2px}
+    </style>
+  </head>
+  <body>
+    <header>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#3266ef" d="M24 25V18h7v-7h10V7h22v4h9v7h7v9h5v27h-8v8H68v7H37v-5h-8v-8h-7V29h5z"/><path fill="#75a5ff" d="M19 24V17h8v-5h9V8h19v4h9v5h8v7h5v19h-5v8h-7v6H35v-5h-8v-7h-6V29h-5v-5z"/><path fill="#101b38" d="M31 23h38v30H31z"/><path fill="#8efff3" d="M36 34h11v4h-4v4h-4v-4h-3zm18 0h11v4h-4v4h-4v-4h-3z"/><path fill="#101b38" stroke="#8bc8ff" stroke-width="2" d="M53 51h34v27H53z"/></svg>
+      <div><strong>JARVIS · Hand control</strong><small id="buildVersion">Camera controls for your browser</small><small id="activeSite">Finding active tab…</small></div>
+    </header>
+    <main>
+      <p class="privacy">Camera starts when you press <b>Start camera</b> or say <b>“virtual reality”</b> while this panel is open. Hand tracking runs on this device; JARVIS does not send camera frames to a server. First use downloads Google's hand model. MediaPipe may send usage metrics.</p>
+      <div class="preview" id="preview">
+        <video id="video" muted playsinline></video>
+        <div id="cameraCursor" aria-hidden="true"></div>
+        <div id="previewHint">Camera is off<br><span class="muted">Start it when you're ready</span></div>
+        <div id="trackingBadge" class="tracking-badge">Hand: waiting</div>
+        <div id="airKeys" hidden aria-label="Air keyboard"></div>
+      </div>
+      <div class="modes" role="group" aria-label="Hand control mode">
+        <button type="button" id="browseMode" class="mode selected">Browse</button>
+        <button type="button" id="typeMode" class="mode">Air keyboard</button>
+      </div>
+      <label class="camera-choice" for="cameraDevice">Camera<select id="cameraDevice"><option value="">Default camera</option></select></label>
+      <details class="tracking-settings"><summary>Tracking setup</summary>
+        <label class="slider-row" for="responseSpeed">Cursor response <output id="responseValue">42%</output><input id="responseSpeed" type="range" min="15" max="80" value="42"></label>
+        <label class="slider-row" for="cursorGain">Cursor range <output id="cursorGainValue">100%</output><input id="cursorGain" type="range" min="75" max="140" value="100"></label>
+        <label class="slider-row" for="pinchSensitivity">Pinch sensitivity <output id="pinchValue">100%</output><input id="pinchSensitivity" type="range" min="70" max="135" value="100"></label>
+        <label class="slider-row" for="scrollSpeed">Scroll speed <output id="scrollValue">100%</output><input id="scrollSpeed" type="range" min="60" max="200" value="100"></label>
+        <label class="slider-row" for="handConfidence">Hand detection <output id="confidenceValue">55%</output><input id="handConfidence" type="range" min="40" max="80" value="55"></label>
+        <div class="tracking-tools"><button id="centerCursor" type="button" disabled>Center cursor</button></div>
+      </details>
+      <div class="actions"><button type="button" id="start" class="primary">Start camera</button><button type="button" id="pause" class="secondary" disabled>Pause</button><button type="button" id="stop" class="secondary" disabled>Stop</button></div>
+      <button type="button" id="permissionHelp" class="permission-help" hidden>Open camera permission setup</button>
+      <div id="status" role="status" aria-live="polite">Camera is off. Say “virtual reality” to start, or choose a mode and press Start camera.</div>
+      <details class="help-details"><summary>Gesture guide and safety</summary>
+        <ul class="help" id="browseHelp"><li>Point to move. Thumb-index pinch clicks; thumb-middle opens a page context menu; thumb-ring double-clicks.</li><li>Pinch and drag to scroll, or hold a V sign and move up or down.</li><li>Switch to Air keyboard to type into a focused page field. Pause here or say “pause virtual reality” at any time.</li></ul>
+        <ul class="help" id="typeHelp" hidden><li>Focus a text field on the page before typing.</li><li>Point at a key and thumb-index pinch to type. Shift and backspace are supported.</li><li>Air typing never presses Enter or submits a form. JARVIS asks before sensitive page actions.</li></ul>
+      </details>
+      <p class="foot">Works in regular website tabs after granting JARVIS site access. Camera video stays on this device and stops when you stop or close the panel.</p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
