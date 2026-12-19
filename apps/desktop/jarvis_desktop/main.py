@@ -56,6 +56,7 @@ class App:
         self.running, self.active_until = True, 0.0
         self.screen_sharing = False
         self.camera_sharing = False
+        self.voice_conversation = False
         self.pending_tasks = queue.Queue()
         self.asking_user = threading.Event()
         self.command_lock = threading.Lock()
@@ -165,9 +166,15 @@ class App:
     def activate_listening(self):
         if not self.ears:
             self.state("listening", "Starting the microphone…")
-            return
-        self.active_until = time.time() + 30
-        self.state("listening", "Microphone ready · speak now")
+            return False
+        self.voice_conversation = not self.voice_conversation
+        if self.voice_conversation:
+            self.mouth.stop()
+            self.active_until = time.time() + 30
+            self.state("listening", "Voice conversation on · speak now")
+        else:
+            self.state("idle", "Voice conversation off · say the wake word")
+        return self.voice_conversation
     def hear(self, timeout=None):
         if not self.ears: return ""
         with self.mic_lock:
@@ -316,7 +323,7 @@ class App:
                         self.active_until = time.time() + self.cfg["active_seconds"]
                         if not rest: self.say(f"Yes, {self.cfg['address']}?"); continue
                         text = rest
-                    elif time.time() > self.active_until:
+                    elif time.time() > self.active_until and not self.voice_conversation:
                         continue
                 self.handle(text)
                 self.active_until = time.time() + self.cfg["active_seconds"]
@@ -330,7 +337,7 @@ class App:
                     self.active_until = time.time() + self.cfg["active_seconds"]
                     if not rest: self.say(f"Yes, {self.cfg['address']}?"); continue
                     text = rest
-                elif time.time() > self.active_until and not direct_vr: continue
+                elif time.time() > self.active_until and not direct_vr and not self.voice_conversation: continue
             self.handle(text)
             self.active_until = time.time() + self.cfg["active_seconds"]
 

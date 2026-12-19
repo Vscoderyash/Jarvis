@@ -1,0 +1,49 @@
+/* Touch sized controls and a full width chat on phones and installed apps. */
+.voice-trigger, .mobile-options { display:grid; place-items:center; flex:none; width:44px; height:44px; border-radius:50%; color:var(--txt); }
+.voice-trigger { background:var(--btn); color:var(--btn-ink); }
+.voice-trigger svg, .mobile-options svg { width:21px; height:21px; }
+.voice-trigger:hover, .mobile-options:hover { filter:brightness(.9); }
+.mobile-options { display:none; }
+.voice-session { display:flex; align-items:center; gap:10px; margin:0 auto 8px; max-width:720px; padding:10px 12px; border:1px solid var(--line); border-radius:16px; background:var(--surf); color:var(--txt); }
+.voice-session[hidden] { display:none!important; }
+.voice-session .pulse { width:10px; height:10px; flex:none; border-radius:50%; background:#78b9ff; box-shadow:0 0 12px #78b9ff80; }
+.voice-session[data-state=listening] .pulse { animation:voicePulse 1.2s ease-in-out infinite; }
+.voice-session .voice-status { flex:1; min-width:0; font-size:15px; overflow-wrap:anywhere; }
+.voice-session button { min-height:40px; padding:6px 12px; border-radius:999px; border:1px solid var(--line); }
+.voice-session button[hidden] { display:none!important; }
+@keyframes voicePulse { 50% { box-shadow:0 0 0 7px #78b9ff30; } }
+@media (max-width: 820px) {
+  html, body { width:100%; min-width:0; height:100%; height:100dvh; }
+  main { width:100%; min-width:0; height:100%; height:100dvh; }
+  .view, #scroll { min-height:0; }
+  #scroll { overscroll-behavior:contain; }
+  .col { width:100%; }
+}
+@media (max-width: 600px) {
+  body { font-size:16px; -webkit-text-size-adjust:100%; }
+  header { min-height:56px; padding-top:calc(6px + env(safe-area-inset-top)); }
+  header #sbtoggle, header #theme, header .command-trigger { width:44px; height:44px; }
+  header #installApp { min-height:44px; font-size:14px; }
+  .col { padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); }
+  #hero { padding-top:clamp(24px,6dvh,60px); }
+  .hero-heading h1 { font-size:clamp(28px,8vw,36px); }
+  .hero-subtitle { font-size:16px; line-height:1.5; }
+  .chips { margin-top:20px; gap:8px; }
+  .chips button.jarvis-starter { min-height:60px; padding:9px 12px; }
+  .chips .jarvis-tilted-card, .chips .jarvis-tilted-card .tilted-card__body, .chips .jarvis-tilted-card .tilted-card__shadow { height:60px!important; }
+  .chips button.jarvis-starter b { font-size:16px; }
+  .chips button.jarvis-starter small { font-size:13px; }
+  .m.a, .m.u { font:400 17px/1.6 var(--ui); }
+  .composer { padding:0 max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); }
+  .box { padding:8px; border-radius:24px; }
+  .compose-input { gap:3px; }
+  .compose-input textarea { min-width:0; font-size:16px; }
+  .compose-input #attach, .compose-input #mic, .compose-input #go { width:44px; height:44px; min-width:44px; }
+  .mobile-options { display:grid; color:var(--mut); }
+  .compose-controls { display:none; }
+  .box.options-open .compose-controls { display:flex; flex-wrap:wrap; overflow:visible; gap:6px; }
+  .compose-controls select { font-size:16px; min-height:44px; max-width:100%!important; border:1px solid var(--line); }
+  .fine { font-size:12px; }
+  .voice-session { gap:7px; flex-wrap:wrap; }
+}
+@media (prefers-reduced-motion:reduce) { .voice-session .pulse { animation:none!important; } }

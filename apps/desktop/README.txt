@@ -12,6 +12,7 @@ INSTALL (Windows)
  (Mac needs microphone + accessibility permission for Terminal: System Settings > Privacy & Security. Screen-aware control also needs Screen Recording permission.)
 
 USE
+ Click Voice off in Pip to start a hands-free conversation without repeating the wake word. Click Voice on to return to wake-word mode. Turning it on while JARVIS speaks stops the current voice output. The microphone pauses while JARVIS speaks to avoid hearing its own voice; use Stop to interrupt a task. Set speech_end_ms in config.json to adjust the pause before a spoken phrase is processed (450–1500 ms).
  Say "Jarvis" then your command. After he answers you can keep talking for 12 seconds without repeating "Jarvis".
  Examples:
    "Jarvis, open Notepad and type hello then press enter"     "volume up" / "set volume to 40" / "mute"

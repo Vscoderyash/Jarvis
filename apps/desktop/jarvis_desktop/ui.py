@@ -129,7 +129,7 @@ class UI:
         self.camera_button = self._button(self.actions, "Camera AI off", self._toggle_camera_share)
         self.camera_button.configure(state="disabled", disabledforeground="#77797f")
         self.camera_button.pack(side="left", padx=(5, 0))
-        self.mic_button = self._button(self.actions, "🎙  Speak", self._listen)
+        self.mic_button = self._button(self.actions, "🎙  Voice off", self._listen)
         self.mic_button.pack(side="left", padx=(5, 0))
         self.stop_button = self._button(self.actions, "Stop", self._stop)
         self.stop_button.pack(side="left", padx=(5, 0))
@@ -200,7 +200,10 @@ class UI:
 
     def _listen(self):
         if self.on_listen:
-            self.on_listen()
+            enabled = self.on_listen()
+            self.mic_button.configure(text="🎙  Voice on" if enabled else "🎙  Voice off",
+                                      bg="#dbe5ff" if enabled else "#34363a",
+                                      fg="#151820" if enabled else "#ededed")
 
     def _toggle_screen_share(self):
         if not self.screen_sharing:

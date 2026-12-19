@@ -143,7 +143,8 @@ class Ears:
                 frames.append(frame)
                 loud = rms > max(65.0, self.threshold * 0.5)
                 silent = 0 if loud else silent + 1
-                if silent >= 25 or len(frames) > 667:  # 750 ms quiet ends a phrase; cap at 20 seconds
+                silence_ms = max(450, min(1500, int(self.cfg.get("speech_end_ms", 600))))
+                if silent >= round(silence_ms / (FRAME_SECONDS * 1000)) or len(frames) > 667:
                     return np.concatenate(frames) if len(frames) > 14 else None
 
     def _to_asr_audio(self, audio):
