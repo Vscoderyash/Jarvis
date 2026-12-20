@@ -2,6 +2,7 @@
 import queue
 import threading
 from adaptive_style import STATUS_PT, COMPACT_PT
+from daily_review import open_review
 
 
 COLORS = {
@@ -73,6 +74,8 @@ class UI:
         self.collapse_button.pack(side="right", padx=(2, 8), pady=10)
         self.close_button = self._button(self.header, "×", self._quit, compact=True)
         self.close_button.pack(side="right", padx=2, pady=10)
+        self.admin_button = self._button(self.header, "Admin", lambda: open_review(self), compact=True)
+        self.admin_button.pack(side="right", padx=4, pady=10)
         self._bind_drag(self.header)
         self._bind_drag(self.pet)
         for widget in brand.winfo_children():
@@ -400,6 +403,8 @@ class UI:
                 kind, payload = self.q.get_nowait()
                 if kind == "message":
                     self._append_message(*payload)
+                elif kind == "admin_callback":
+                    payload()
                 elif kind == "state":
                     self.state, text = payload
                     color = COLORS.get(self.state, COLORS["idle"])

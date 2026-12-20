@@ -27,7 +27,7 @@ from mouth import Mouth                            # noqa: E402
 from bridge import Bridge                          # noqa: E402
 from memory import Memory                          # noqa: E402
 from handcontrol import HandController              # noqa: E402
-from auto_improve import start as start_auto_improve, refine_desktop  # noqa: E402
+from auto_improve import start as start_auto_improve  # noqa: E402
 
 DEFAULTS = {"api_url": "https://jarvisv02.vercel.app/api/chat", "address": "sir", "voice": "en-GB-RyanNeural", "speak": True, "speech_rate": "+0%", "system_speech_rate": 165, "whisper_model": "small",
             "language": "auto", "wake_word": "jarvis", "wake_required": True, "active_seconds": 12, "mic_device": None, "bridge_port": 8765, "ui_scale": 1.0, "max_steps": 12, "brain": "fast",
@@ -65,7 +65,6 @@ class App:
         self.mic_lock = threading.Lock()
         self.wake = make_wake(self.cfg)
         self.ui = None
-        refine_desktop(self.log)
         self.mouth = Mouth(self.cfg, self.log)
         self.bridge = Bridge(self.cfg["bridge_port"], on_say=self.mouth.say, log=self.log)
         self.hand_control = HandController(
