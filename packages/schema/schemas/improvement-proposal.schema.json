@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:jarvis:schemas:improvement-proposal:v1",
+  "title": "JARVIS improvement proposal v1",
+  "type": "object",
+  "required": ["format", "file", "baseHash", "content", "goal"],
+  "properties": {
+    "format": { "const": "jarvis-improvement-v1" },
+    "file": { "enum": ["assets/jarvis-mobile.css", "assets/jarvis-voice.js", "apps/desktop/jarvis_desktop/ears.py", "apps/desktop/jarvis_desktop/mouth.py"] },
+    "baseHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "content": { "type": "string", "minLength": 1, "maxLength": 100000 },
+    "goal": { "type": "string", "minLength": 1, "maxLength": 700 }
+  },
+  "additionalProperties": false
+}

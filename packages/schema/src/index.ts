@@ -2,6 +2,7 @@ import actionJson from '../schemas/action.schema.json';
 import bridgeMessageJson from '../schemas/bridge-message.schema.json';
 import pageModelJson from '../schemas/page-model.schema.json';
 import browserAgentReplyJson from '../schemas/browser-agent-reply.schema.json';
+import improvementProposalJson from '../schemas/improvement-proposal.schema.json';
 
 export interface PageModel {
   version: 1;
@@ -97,3 +98,4 @@ export const pageModelSchema: object = pageModelJson;
 export const browserAgentReplySchema: object = browserAgentReplyJson;
 export const actionSchema: object = actionJson;
 export const bridgeMessageSchema: object = bridgeMessageJson;
+export const improvementProposalSchema: object = improvementProposalJson;

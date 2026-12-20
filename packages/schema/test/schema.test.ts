@@ -1,10 +1,17 @@
 import Ajv2020 from 'ajv/dist/2020';
 import { describe, expect, it } from 'vitest';
-import { actionSchema, bridgeMessageSchema, browserAgentReplySchema, pageModelSchema } from '../src/index';
+import { actionSchema, bridgeMessageSchema, browserAgentReplySchema, pageModelSchema, improvementProposalSchema } from '../src/index';
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 
 describe('shared JSON contracts', () => {
+  it('validates improvement proposals and rejects unsupported targets', () => {
+    const validate = ajv.compile(improvementProposalSchema);
+    const proposal = { format: 'jarvis-improvement-v1', file: 'assets/jarvis-voice.js', baseHash: 'a'.repeat(64), content: 'const voice = true;', goal: 'Improve voice controls' };
+    expect(validate(proposal)).toBe(true);
+    expect(validate({ ...proposal, file: '../other.js' })).toBe(false);
+    expect(validate({ ...proposal, baseHash: 'stale' })).toBe(false);
+  });
   it('accepts a complete PageModel and rejects an invalid version', () => {
     const validate = ajv.compile(pageModelSchema);
     const page = {

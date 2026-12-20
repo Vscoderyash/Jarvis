@@ -37,6 +37,14 @@ The Desktop Pip window now embeds the live Virtual Reality camera preview. With 
 
 Use voice conversation mode to say “add a blue label saying Yash above my head” in the website camera preview or Desktop Virtual Reality preview. Say “put a red label saying Review at top left of the screen” to label the Desktop screen, the extension's current page, or the website's shared screen preview. Desktop and extension labels disappear after 15 seconds. Say “clear screen annotations” to remove a label sooner. The website can only draw inside its own preview.
 
+## Improve JARVIS
+
+Open **Improve JARVIS** in the website sidebar or command menu. Choose an interface file and optionally describe a goal; JARVIS can also propose one improvement itself. The selected source and goal are sent to the current chat provider. Review the current and proposed versions, then download the proposal JSON.
+
+In your local repository, run `npm run improve -- review <proposal.json>` to see the diff, then `npm run improve -- apply <proposal.json>` to write it. A proposal only applies if the original file still matches. Run `npm run check`, review the changes, and commit and deploy them when ready. The hosted site cannot edit or deploy the repository itself.
+
+For local Desktop voice files, run `npm run improve -- list` to see supported targets, then `npm run improve -- propose apps/desktop/jarvis_desktop/ears.py "Improve speech turnaround"`. The command sends that file to the JARVIS chat service and saves a proposal under `.jarvis-proposals/`. Use the same review and apply commands. Python must be available to apply Python proposals; rebuild the Desktop ZIP after changing Desktop code.
+
 ## Desktop app
 
 Follow [the Desktop README](apps/desktop/README.txt) for Windows or macOS/Linux setup. The Desktop app keeps its existing Python version guards and speech-engine fallback rules.

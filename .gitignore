@@ -10,3 +10,4 @@ apps/desktop/venv/
 apps/desktop/**/__pycache__/
 apps/desktop/**/.pytest_cache/
 *.py[cod]
+/.jarvis-proposals/

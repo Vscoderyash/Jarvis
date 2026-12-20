@@ -1,0 +1,14 @@
+.improve-dialog { width:min(820px,calc(100vw - 24px)); max-width:none; max-height:90dvh; margin:auto; overflow:auto; border:1px solid var(--line); border-radius:20px; background:var(--side); color:var(--txt); padding:20px; }
+.improve-dialog::backdrop { background:#0009; }
+.improve-dialog h2 { font:600 22px var(--ui); margin-bottom:8px; }
+.improve-dialog p { color:var(--mut); margin:8px 0; }
+.improve-dialog label { display:grid; gap:6px; margin:12px 0; }
+.improve-dialog select,.improve-dialog textarea { width:100%; background:var(--surf); color:var(--txt); border:1px solid var(--line); border-radius:10px; padding:10px; font:16px var(--ui); }
+.improve-dialog textarea { min-height:80px; resize:vertical; }
+.improve-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.improve-actions button { border:1px solid var(--line); border-radius:999px; min-height:42px; padding:8px 14px; }
+.improve-actions .primary { background:var(--btn); color:var(--btn-ink); }
+.improve-preview { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:14px; }
+.improve-preview[hidden] { display:none; }
+.improve-preview pre { max-height:35vh; overflow:auto; white-space:pre; background:var(--code); padding:10px; border:1px solid var(--line); border-radius:10px; font:12px/1.5 var(--mono); }
+@media(max-width:600px) { .improve-preview { grid-template-columns:1fr; } }

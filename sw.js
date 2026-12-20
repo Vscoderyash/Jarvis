@@ -1,5 +1,5 @@
-const CACHE = 'jarvis-shell-v3';
-const SHELL = ['/', '/manifest.webmanifest', '/jarvis-icon.svg', '/icons/jarvis-192.png', '/icons/jarvis-512.png', '/assets/jarvis-grammar.js', '/assets/jarvis-mobile.css', '/assets/jarvis-voice.js', '/assets/jarvis-reactbits.css', '/assets/jarvis-reactbits.js'];
+const CACHE = 'jarvis-shell-v4';
+const SHELL = ['/', '/manifest.webmanifest', '/jarvis-icon.svg', '/icons/jarvis-192.png', '/icons/jarvis-512.png', '/assets/jarvis-grammar.js', '/assets/jarvis-mobile.css', '/assets/jarvis-voice.js', '/assets/jarvis-reactbits.css', '/assets/jarvis-reactbits.js', '/assets/jarvis-improve.js', '/assets/jarvis-improve-core.mjs', '/assets/jarvis-improve.css'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));

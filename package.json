@@ -12,6 +12,7 @@
   ],
   "scripts": {
     "test": "vitest run",
+    "improve": "node scripts/improve.mjs",
     "build:grammar-browser": "node scripts/build-grammar-browser.mjs",
     "typecheck": "npm run typecheck --workspace @jarvis/grammar && npm run typecheck --workspace @jarvis/schema && npm run typecheck --workspace @jarvis/extension",
     "build:extension": "npm run build --workspace @jarvis/extension",
