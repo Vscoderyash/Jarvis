@@ -93,7 +93,10 @@ function anthropicMessages(messages) {
 async function providerErrorDetail(response) {
   try {
     const payload = JSON.parse(await response.text());
-    const detail = payload.error?.message || payload.error || payload.message || '';
+    const validation = Array.isArray(payload.detail)
+      ? payload.detail.slice(0, 3).map(item => `${Array.isArray(item.loc) ? item.loc.join('.') + ': ' : ''}${item.msg || 'invalid value'}`).join('; ')
+      : typeof payload.detail === 'string' ? payload.detail : '';
+    const detail = payload.error?.message || (typeof payload.error === 'string' ? payload.error : '') || payload.message || validation || '';
     return String(detail).replace(/[\r\n\t]+/g, ' ').replace(/(?:sk-[A-Za-z0-9_-]{12,}|Bearer\s+[^\s,]+)/gi, '[redacted]').slice(0, 220);
   } catch { return ''; }
 }
@@ -207,11 +210,18 @@ module.exports = async (req, res) => {
       const request = provider === 'anthropic'
         ? { model, system, messages: anthropicMessages(messages), max_tokens: planner ? 1000 : agent ? 500 : maxTokens, stream: true, ...(webSearch ? { tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }] } : {}) }
         : { model, messages: [{ role: 'system', content: system }, ...messages], temperature: agent || planner ? 0.2 : power === 'deep' ? 0.35 : 0.5, max_tokens: planner ? 1000 : agent ? 500 : maxTokens, stream: true };
-      const r = provider === 'custom'
-        ? await postCustomProvider(endpoint, settings.address, settings.key, request, ctl.signal)
-        : await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(request), signal: ctl.signal });
+      const sendRequest = () => provider === 'custom'
+        ? postCustomProvider(endpoint, settings.address, settings.key, request, ctl.signal)
+        : fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(request), signal: ctl.signal });
+      let r = await sendRequest();
+      // Retry a temporary NVIDIA outage once, using the same model and request.
+      if (provider === 'nvidia' && r.status === 503 && deadline - Date.now() > 2500) {
+        await r.body?.cancel().catch(() => {});
+        await new Promise(resolve => setTimeout(resolve, 700));
+        if (!ctl.signal.aborted) r = await sendRequest();
+      }
       clearTimeout(t);
-      if (!r.ok) { const detail = await providerErrorDetail(r); errors.push(provider + '/' + model + ' returned ' + r.status + (detail ? ': ' + detail : '')); if (provider === 'nvidia' && (r.status === 404 || r.status === 410) && cache.ids) { cache.ids.delete(model); if (!cache.ids.size) cache = { at: 0, ids: null }; } if (r.status === 401 || r.status === 403) { cache = { at: 0, ids: null }; break; } continue; }
+      if (!r.ok) { const detail = await providerErrorDetail(r); errors.push(provider + '/' + model + ' returned ' + r.status + (detail ? ': ' + detail : '')); if (provider === 'nvidia' && r.status === 503 && /content safety screening.*(?:unavailable|temporar)/i.test(detail)) break; if (provider === 'nvidia' && (r.status === 404 || r.status === 410) && cache.ids) { cache.ids.delete(model); if (!cache.ids.size) cache = { at: 0, ids: null }; } if (r.status === 401 || r.status === 403) { cache = { at: 0, ids: null }; break; } continue; }
       res.status(200); res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.setHeader('Cache-Control', 'no-cache, no-transform'); res.setHeader('X-Model', model); res.setHeader('X-Provider', provider);
       const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', wrote = false; const citations = new Map();
       try {
