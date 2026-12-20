@@ -12,6 +12,7 @@ INSTALL (Windows)
  (Mac needs microphone + accessibility permission for Terminal: System Settings > Privacy & Security. Screen-aware control also needs Screen Recording permission.)
 
 USE
+ Desktop automatically refines its generated status and compact text sizes on startup, at most once per day, with backups in ~/JARVIS/refinement. It stops at its readability targets and skips manually edited generated files. When running from a JARVIS Git checkout with Node.js installed, Desktop also refines the generated mobile preview stylesheet, keeping backups in .jarvis-proposals/automatic. A standalone Desktop ZIP has no website checkout to edit, so the website cycle is skipped. It does not push or deploy changes. Vercel generates the target stylesheet during builds.
  Click Voice off in Pip to start a hands-free conversation without repeating the wake word. Click Voice on to return to wake-word mode. Turning it on while JARVIS speaks stops the current voice output. The microphone pauses while JARVIS speaks to avoid hearing its own voice; use Stop to interrupt a task. Set speech_end_ms in config.json to adjust the pause before a spoken phrase is processed (450–1500 ms).
  Say "Jarvis" then your command. After he answers you can keep talking for 12 seconds without repeating "Jarvis".
  Examples:

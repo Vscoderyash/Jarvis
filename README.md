@@ -39,6 +39,10 @@ Use voice conversation mode to say “add a blue label saying Yash above my head
 
 ## Improve JARVIS
 
+**Automatic interface refinement:** On Vercel, the build generates the mobile preview stylesheet at its readability targets. Desktop automatically adjusts its generated status and compact text sizes on startup, at most once per day, with backups under `~/JARVIS/refinement/`. If Desktop runs from a Git checkout with Node.js installed, it also refines the generated mobile stylesheet locally, at most once per day, keeping backups under `.jarvis-proposals/automatic/`. Each cycle stops at its readability targets and skips manually edited generated files. Local changes do not push or deploy themselves. This cycle adjusts interface sizes and spacing; it does not rewrite arbitrary application logic.
+
+**Automatic code improvement:** When Desktop runs from the source checkout with Node.js, npm and Git available, it can ask the configured JARVIS chat service to improve `assets/jarvis-mobile.css` once per week. It sends that stylesheet to the service, checks the proposed CSS and runs `npm run check`. If checks pass it commits only that file locally; otherwise it restores the original. Backups and attempt history are in `.jarvis-proposals/automatic-code/`. It skips files with pending changes and does not push commits. Set `JARVIS_CHAT_URL` and, if needed, `JARVIS_ACCESS_TOKEN` in the environment to use a different service. The standalone app and hosted website cannot edit the source checkout.
+
 Open **Improve JARVIS** in the website sidebar or command menu. Choose an interface file and optionally describe a goal; JARVIS can also propose one improvement itself. The selected source and goal are sent to the current chat provider. Review the current and proposed versions, then download the proposal JSON.
 
 In your local repository, run `npm run improve -- review <proposal.json>` to see the diff, then `npm run improve -- apply <proposal.json>` to write it. A proposal only applies if the original file still matches. Run `npm run check`, review the changes, and commit and deploy them when ready. The hosted site cannot edit or deploy the repository itself.

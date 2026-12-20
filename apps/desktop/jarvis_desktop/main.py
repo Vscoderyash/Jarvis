@@ -27,6 +27,7 @@ from mouth import Mouth                            # noqa: E402
 from bridge import Bridge                          # noqa: E402
 from memory import Memory                          # noqa: E402
 from handcontrol import HandController              # noqa: E402
+from auto_improve import start as start_auto_improve, refine_desktop  # noqa: E402
 
 DEFAULTS = {"api_url": "https://jarvisv02.vercel.app/api/chat", "address": "sir", "voice": "en-GB-RyanNeural", "speak": True, "speech_rate": "+0%", "system_speech_rate": 165, "whisper_model": "small",
             "language": "auto", "wake_word": "jarvis", "wake_required": True, "active_seconds": 12, "mic_device": None, "bridge_port": 8765, "ui_scale": 1.0, "max_steps": 12, "brain": "fast",
@@ -57,12 +58,14 @@ class App:
         self.screen_sharing = False
         self.camera_sharing = False
         self.voice_conversation = False
+        self.auto_improve_stop = None
         self.pending_tasks = queue.Queue()
         self.asking_user = threading.Event()
         self.command_lock = threading.Lock()
         self.mic_lock = threading.Lock()
         self.wake = make_wake(self.cfg)
         self.ui = None
+        refine_desktop(self.log)
         self.mouth = Mouth(self.cfg, self.log)
         self.bridge = Bridge(self.cfg["bridge_port"], on_say=self.mouth.say, log=self.log)
         self.hand_control = HandController(
@@ -181,6 +184,7 @@ class App:
             return self.ears.hear(timeout=timeout)
     def quit(self):
         self.running = False
+        if self.auto_improve_stop: self.auto_improve_stop.set()
         self.brain.abort()
         self.hand_control.stop()
         if self.ui: self.ui.close()
@@ -348,6 +352,7 @@ class App:
             self.active_until = time.time() + self.cfg["active_seconds"]
 
     def run(self):
+        self.auto_improve_stop = start_auto_improve(self.log)
         self.bridge.start()
         t = threading.Thread(target=self.listen_loop, daemon=True); t.start()
         if self.ui: self.ui.run()

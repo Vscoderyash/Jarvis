@@ -1,6 +1,7 @@
 """A compact, draggable Pip workspace for the JARVIS desktop assistant."""
 import queue
 import threading
+from adaptive_style import STATUS_PT, COMPACT_PT
 
 
 COLORS = {
@@ -67,7 +68,7 @@ class UI:
         brand = tk.Frame(self.header, bg="#202123")
         brand.pack(side="left", fill="y", pady=9)
         tk.Label(brand, text="Pip", bg="#202123", fg="#ededed", font=("Segoe UI", 11, "bold")).pack(anchor="w")
-        tk.Label(brand, text="JARVIS assistant", bg="#202123", fg="#929399", font=("Segoe UI", 8)).pack(anchor="w")
+        tk.Label(brand, text="JARVIS assistant", bg="#202123", fg="#929399", font=("Segoe UI", STATUS_PT)).pack(anchor="w")
         self.collapse_button = self._button(self.header, "−", self._collapse, compact=True)
         self.collapse_button.pack(side="right", padx=(2, 8), pady=10)
         self.close_button = self._button(self.header, "×", self._quit, compact=True)
@@ -105,7 +106,7 @@ class UI:
         self.status_row.pack_propagate(False)
         self.status_dot = tk.Canvas(self.status_row, width=12, height=16, bg="#202123", highlightthickness=0)
         self.status_dot.pack(side="left")
-        self.status_text = tk.Label(self.status_row, text="Ready when you are", bg="#202123", fg="#a7a7a7", font=("Segoe UI", 8), anchor="w")
+        self.status_text = tk.Label(self.status_row, text="Ready when you are", bg="#202123", fg="#a7a7a7", font=("Segoe UI", STATUS_PT), anchor="w")
         self.status_text.pack(side="left", fill="x", expand=True, padx=(4, 0))
         self.status_dot.create_oval(3, 5, 9, 11, fill=COLORS["idle"], outline="")
 
@@ -146,7 +147,7 @@ class UI:
             bg=bg, fg=fg, activebackground="#c8d8ff" if primary else "#414247",
             activeforeground=fg, cursor="hand2", padx=10 if not compact else 5,
             pady=5 if not compact else 2,
-            font=("Segoe UI", 8 if compact else 9, "bold"),
+            font=("Segoe UI", COMPACT_PT if compact else 9, "bold"),
         )
 
     def _draw_pet(self, canvas, cx, cy, scale=1.0):
