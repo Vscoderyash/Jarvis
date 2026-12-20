@@ -250,6 +250,12 @@ class App:
 
     def run_tool(self, tool, args, original):
         if tool == "_stop": self.stop_task(); return
+        if tool == "_camera_label":
+            self.say(self.hand_control.set_face_label(**args)); return
+        if tool == "_screen_label":
+            if not self.ui: self.say("Screen labels require the Desktop window."); return
+            self.ui.set_screen_label(**args)
+            self.say("Screen label added." if args["text"] else "Screen label cleared."); return
         if tool == "_vr_start":
             _started, message = self.hand_control.start(); self.say(message); return
         if tool == "_vr_stop":

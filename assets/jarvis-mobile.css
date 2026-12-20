@@ -47,3 +47,4 @@
   .voice-session { gap:7px; flex-wrap:wrap; }
 }
 @media (prefers-reduced-motion:reduce) { .voice-session .pulse { animation:none!important; } }
+ .jarvis-screen-label { position:absolute; z-index:2; padding:5px 10px; border-radius:8px; font:600 13px var(--ui); max-width:88%; overflow-wrap:anywhere; pointer-events:none; box-shadow:0 3px 12px #0006; }

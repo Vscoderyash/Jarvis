@@ -1,4 +1,4 @@
-JARVIS Browser Agent 3.7.0
+JARVIS Browser Agent 3.7.1
 
 Install in Chrome, Edge, or Brave:
 1. Extract this ZIP file.

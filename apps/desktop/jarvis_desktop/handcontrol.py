@@ -116,12 +116,13 @@ class HandController:
         self._frame_lock = threading.Lock()
         self._latest_frame = ""
         self._face_label = ""
+        self._face_color = ""
 
     def latest_frame_base64(self):
         with self._frame_lock:
             return self._latest_frame
 
-    def set_face_label(self, text):
+    def set_face_label(self, text, color=""):
         with self._lock:
             active = bool(self._thread and self._thread.is_alive()) and not self._stop_event.is_set()
         if not active:
@@ -129,6 +130,7 @@ class HandController:
         value = " ".join(str(text or "").split())[:48]
         with self._frame_lock:
             self._face_label = value
+            self._face_color = color
         return "Removed the label from the camera preview." if not value else f"Showing “{value}” above the face in the local camera preview."
 
     def _set_state(self, active, message):
@@ -408,6 +410,7 @@ class HandController:
                 cv2.putText(frame, "P: pause  |  K: keyboard  |  Q: stop", (12, height - 14), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (200, 210, 230), 1, cv2.LINE_AA)
                 with self._frame_lock:
                     face_label = self._face_label
+                    face_color = self._face_color
                 if face_label:
                     if face_cascade is not None and now - last_face_scan >= 0.2:
                         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
@@ -424,8 +427,10 @@ class HandController:
                     else:
                         text_size = cv2.getTextSize(face_label, cv2.FONT_HERSHEY_SIMPLEX, 0.68, 2)[0]
                         label_x, label_y = max(4, (width - text_size[0]) // 2), 72
-                    cv2.rectangle(frame, (label_x - 7, label_y - text_size[1] - 8), (label_x + text_size[0] + 7, label_y + 5), (25, 30, 44), -1)
-                    cv2.putText(frame, face_label, (label_x, label_y), cv2.FONT_HERSHEY_SIMPLEX, 0.68, (236, 244, 255), 2, cv2.LINE_AA)
+                    colors = {"red": (0, 0, 190), "blue": (190, 65, 25), "green": (30, 130, 30), "purple": (145, 35, 105), "orange": (0, 130, 230), "yellow": (0, 210, 240), "pink": (160, 110, 240), "white": (240, 240, 240)}
+                    cv2.rectangle(frame, (label_x - 7, label_y - text_size[1] - 8), (label_x + text_size[0] + 7, label_y + 5), colors.get(face_color, (25, 30, 44)), -1)
+                    ink = (20, 20, 20) if face_color in ("yellow", "white", "orange", "pink") else (236, 244, 255)
+                    cv2.putText(frame, face_label, (label_x, label_y), cv2.FONT_HERSHEY_SIMPLEX, 0.68, ink, 2, cv2.LINE_AA)
                 if self.on_frame and now - last_preview_at >= 0.12:
                     try:
                         ok, encoded = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 66])

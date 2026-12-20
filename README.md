@@ -35,6 +35,8 @@ The installable website has opt-in **Share screen** and **Camera** controls with
 
 The Desktop Pip window now embeds the live Virtual Reality camera preview. With Camera AI enabled, current camera frames are shared for visual requests, and JARVIS can add or clear a face label in that preview. The extension sends requests directly to /api/chat; model selection and fallback now happen at the server, removing a redundant model-catalog request that could delay or fail a task. Its saved screen-awareness setting is read correctly by the service worker.
 
+Use voice conversation mode to say “add a blue label saying Yash above my head” in the website camera preview or Desktop Virtual Reality preview. Say “put a red label saying Review at top left of the screen” to label the Desktop screen, the extension's current page, or the website's shared screen preview. Desktop and extension labels disappear after 15 seconds. Say “clear screen annotations” to remove a label sooner. The website can only draw inside its own preview.
+
 ## Desktop app
 
 Follow [the Desktop README](apps/desktop/README.txt) for Windows or macOS/Linux setup. The Desktop app keeps its existing Python version guards and speech-engine fallback rules.

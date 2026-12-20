@@ -48,6 +48,17 @@ def parse(text: str):
     s = norm(text)
     low = s.lower()
     m = None
+    colors = r"red|blue|green|yellow|purple|white|orange|pink"
+    if re.fullmatch(r"(?:remove|hide|clear) (?:the )?screen (?:labels?|annotations?|overlays?)", s, re.I):
+        return {"tool": "_screen_label", "args": {"text": ""}}
+    if (m := re.fullmatch(rf"(?:add|put|show|write|place)\s+(?:(?:a|the)\s+)?(?:({colors})\s+)?(?:label|text|annotation)\s+(?:saying|reading|called|with text|to|is)\s+(.+?)\s+(?:at|on|in)\s+(?:the\s+)?(?:(top left|top right|bottom left|bottom right|top|bottom|center|middle)(?:\s+of\s+(?:the\s+)?(?:screen|page))?|screen|page)", s, re.I)):
+        return {"tool": "_screen_label", "args": {"text": m[2].strip(' \"“”\'')[:120], "color": (m[1] or "").lower(), "position": (m[3] or "top").lower()}}
+    if re.fullmatch(r"(?:remove|hide|clear) (?:the )?(?:camera )?(?:label|overlay)", s, re.I):
+        return {"tool": "_camera_label", "args": {"text": ""}}
+    if (m := re.fullmatch(rf"(?:add|put|show|write|place)\s+(?:(?:a|the|my|our)\s+)?(?:({colors})\s+)?(?:name|label|text)\s+(?:saying|reading|called|with text|is|to)\s+[\"“']?(.+?)[\"”']?\s+(?:above|over)\s+(?:my|our)\s+head", s, re.I)):
+        return {"tool": "_camera_label", "args": {"text": m[2].strip(), "color": (m[1] or "").lower()}}
+    if (m := re.fullmatch(r"(?:add|put|show|write|place)\s+(?:(?:a|the|my|our)\s+)?(?:(?:name|label|text)(?:\s+(?:is|to))?\s+)?[\"“']?(.+?)[\"”']?\s+(?:above|over)\s+(?:my|our)\s+head", s, re.I)):
+        return {"tool": "_camera_label", "args": {"text": m[1].strip()}}
     if re.fullmatch(r"(?:pause|suspend|freeze) (?:the )?(?:virtual reality|vr)(?: mode)?", low): return {"tool": "_vr_pause", "args": {}}
     if re.fullmatch(r"(?:resume|continue) (?:the )?(?:virtual reality|vr)(?: mode)?", low): return {"tool": "_vr_resume", "args": {}}
     if re.fullmatch(r"(?:air|virtual) keyboard|keyboard mode|typing mode", low): return {"tool": "_vr_keyboard", "args": {}}

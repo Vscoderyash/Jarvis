@@ -482,6 +482,28 @@ export default defineContentScript({
   async function go(u) { say('a', 'Opening ' + u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 60)); await jump(u); }
   async function local(text) {
     const c = parseCmd(text); if (!c) return false;
+    if (c.t === 'screenLabel') {
+      document.getElementById('jarvis-page-annotation')?.remove();
+      if (!c.text) { say('a', 'Page label cleared.'); return true; }
+      const label = document.createElement('div');
+      label.id = 'jarvis-page-annotation'; label.textContent = c.text;
+      const p = c.position || 'top';
+      Object.assign(label.style, {
+        position: 'fixed', zIndex: '2147483646', pointerEvents: 'none',
+        padding: '8px 14px', borderRadius: '10px', font: '600 16px system-ui',
+        maxWidth: '80vw', overflowWrap: 'anywhere', boxShadow: '0 4px 20px #0005',
+        background: c.color || '#202a40', color: ['yellow', 'white', 'orange', 'pink'].includes(c.color || '') ? '#111' : '#fff',
+        top: p.includes('bottom') ? 'auto' : p === 'center' || p === 'middle' ? '50%' : '16px',
+        bottom: p.includes('bottom') ? '16px' : 'auto',
+        left: p.includes('left') ? '16px' : p.includes('right') ? 'auto' : '50%',
+        right: p.includes('right') ? '16px' : 'auto',
+        transform: p.includes('left') || p.includes('right') ? 'none' : p === 'center' || p === 'middle' ? 'translate(-50%, -50%)' : 'translateX(-50%)',
+      });
+      document.documentElement.append(label);
+      window.setTimeout(() => label.remove(), 15000);
+      say('a', 'Added the label to this page for 15 seconds.'); return true;
+    }
+    if (c.t === 'cameraLabel') { say('a', 'For a label above your face, open the camera preview in JARVIS Desktop or the JARVIS website.'); return true; }
     if (c.t === 'vr') {
       const result = await bg<{ ok?: boolean; message?: string }>({ type: `vr:${c.op}` });
       if (!result?.ok) say('e', result?.message || 'Open the JARVIS Virtual Reality side panel, allow camera access, and try again.');

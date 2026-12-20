@@ -28,6 +28,8 @@ class UI:
         self._video_lock = threading.Lock()
         self._latest_video_frame = None
         self._camera_photo = None
+        self._annotation = None
+        self._annotation_timer = None
         self.scale = max(0.5, min(1.5, float(scale)))
         self.root = tk.Tk()
         screen_w, screen_h = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
@@ -252,6 +254,36 @@ class UI:
         with self._video_lock:
             self._latest_video_frame = jpeg
 
+    def set_screen_label(self, text, color="", position="top"):
+        self.q.put(("screen_label", (text, color, position)))
+
+    def _show_screen_label(self, text, color, position):
+        if self._annotation_timer:
+            self.root.after_cancel(self._annotation_timer)
+            self._annotation_timer = None
+        if self._annotation:
+            self._annotation.destroy()
+            self._annotation = None
+        if not text:
+            return
+        tk = self.tk
+        win = self._annotation = tk.Toplevel(self.root)
+        win.overrideredirect(True)
+        win.attributes("-topmost", True)
+        bg = color if color in ("red", "blue", "green", "yellow", "purple", "white", "orange", "pink") else "#202a40"
+        fg = "#111111" if color in ("yellow", "white", "orange", "pink") else "white"
+        label = tk.Label(win, text=text[:120], bg=bg, fg=fg, padx=14, pady=8, font=("Segoe UI", 12, "bold"), wraplength=360)
+        label.pack()
+        win.update_idletasks()
+        w, h = win.winfo_reqwidth(), win.winfo_reqheight()
+        sw, sh = win.winfo_screenwidth(), win.winfo_screenheight()
+        x = 16 if "left" in position else sw - w - 16 if "right" in position else (sw - w) // 2
+        y = sh - h - 40 if "bottom" in position else (sh - h) // 2 if position in ("center", "middle") else 24
+        win.geometry(f"+{max(0, x)}+{max(0, y)}")
+        label.bind("<ButtonPress-1>", lambda e: setattr(win, "_drag", (e.x_root - win.winfo_x(), e.y_root - win.winfo_y())))
+        label.bind("<B1-Motion>", lambda e: win.geometry(f"+{max(0, e.x_root-win._drag[0])}+{max(0, e.y_root-win._drag[1])}") if hasattr(win, "_drag") else None)
+        self._annotation_timer = self.root.after(15000, lambda: self._show_screen_label("", "", "top"))
+
     def _set_video_visible(self, visible):
         visible = bool(visible)
         if visible == self.video_visible:
@@ -382,6 +414,8 @@ class UI:
                 elif kind == "show":
                     self.root.deiconify()
                     self.root.attributes("-topmost", True)
+                elif kind == "screen_label":
+                    self._show_screen_label(*payload)
                 elif kind == "camera_ready":
                     self.camera_ready = payload
                     self.camera_button.configure(state="normal" if payload else "disabled")

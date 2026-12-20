@@ -14,7 +14,8 @@ export type ParsedCommand =
   | { t: 'math'; e: string }
   | { t: 'agent'; goal: string }
   | { t: 'vr'; op: 'start' | 'stop' | 'pause' | 'resume' | 'keyboard' | 'browse' }
-  | { t: 'cameraLabel'; text: string }
+  | { t: 'cameraLabel'; text: string; color?: string }
+  | { t: 'screenLabel'; text: string; position?: string; color?: string }
   | { t: 'nth'; n: number; kind: string }
   | { t: 'type'; text: string; q?: string; submit: boolean }
   | { t: 'reference'; op: 'click' | 'open' | 'newtab' };
@@ -66,6 +67,11 @@ export function parseCmd(text: string): ParsedCommand | null {
   if (/^(?:pause|suspend|freeze)\s+(?:the\s+)?(?:virtual reality|vr)(?:\s+mode)?$/i.test(s)) return { t: 'vr', op: 'pause' };
   if (/^(?:resume|continue)\s+(?:the\s+)?(?:virtual reality|vr)(?:\s+mode)?$/i.test(s)) return { t: 'vr', op: 'resume' };
   if (/^(?:(?:air|virtual) keyboard|keyboard mode|typing mode)$/i.test(s)) return { t: 'vr', op: 'keyboard' };
+  if (/^(?:remove|hide|clear)\s+(?:the\s+)?screen\s+(?:labels?|annotations?|overlays?)$/i.test(s)) return { t: 'screenLabel', text: '' };
+  if ((m = s.match(/^(?:add|put|show|write|place)\s+(?:(?:a|the)\s+)?(?:(red|blue|green|yellow|purple|white|orange|pink)\s+)?(?:label|text|annotation)\s+(?:saying|reading|called|with text|to|is)\s+(.+?)\s+(?:at|on|in)\s+(?:the\s+)?(?:(top left|top right|bottom left|bottom right|top|bottom|center|middle)(?:\s+of\s+(?:the\s+)?(?:screen|page))?|screen|page)$/i))) {
+    return { t: 'screenLabel', text: m[2].replace(/^["“']|["”']$/g, '').trim().slice(0, 120), ...(m[1] ? { color: m[1].toLowerCase() } : {}), ...(m[3] ? { position: m[3].toLowerCase() } : {}) };
+  }
+  if ((m = s.match(/^(?:add|put|show|write|place)\s+(?:(?:a|the|my|our)\s+)?(?:(red|blue|green|yellow|purple|white|orange|pink)\s+)?(?:name|label|text)\s+(?:saying|reading|called|with text|is|to)\s+["“']?(.+?)["”']?\s+(?:above|over)\s+(?:my|our)\s+head$/i))) return { t: 'cameraLabel', text: m[2].trim(), ...(m[1] ? { color: m[1].toLowerCase() } : {}) };
   if (/^(?:remove|hide|clear)\s+(?:the\s+)?(?:camera\s+)?(?:label|overlay)$/i.test(s)) return { t: 'cameraLabel', text: '' };
   if ((m = s.match(/^(?:add|put|show|write|place)\s+(?:(?:a|the|my|our)\s+)?(?:(?:name|label|text)(?:\s+(?:is|to))?\s+)?["“']?(.+?)["”']?\s+(?:above|over)\s+(?:my|our)\s+head$/i))) return { t: 'cameraLabel', text: m[1].trim() };
   if (/^(?:browse|pointer|mouse) mode$/i.test(s)) return { t: 'vr', op: 'browse' };
