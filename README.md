@@ -39,6 +39,23 @@ Use voice conversation mode to say “add a blue label saying Yash above my head
 
 ## Improve JARVIS
 
+### Website Admin publishing
+
+Open **Admin** in the website sidebar. Sign in, compare the current and proposed source, then select **Approve & commit** to publish the selected change to GitHub `main`. Reject discards it. JARVIS proposes changes to the mobile stylesheet and browser voice interface; it does not commit code to `main` without approval. A daily scheduled request at 05:00 UTC prepares a proposal if none is pending. You can also generate one in Admin. Proposal records are stored on the separate `jarvis-admin-proposals` branch. Changes are checked for syntax and stale source before publication; the repository's CI runs after the commit.
+
+Set these **server-side Vercel environment variables** and redeploy:
+
+| Variable | Value |
+| --- | --- |
+| `JARVIS_ADMIN_USERNAME` | Your admin username (defaults to `admin`) |
+| `JARVIS_ADMIN_PASSWORD` | Your chosen strong admin password |
+| `SESSION_SECRET` | A random secret of at least 32 characters |
+| `JARVIS_GITHUB_TOKEN` | GitHub token with contents read/write access to `Vscoderyash/Jarvis` |
+| `NVIDIA_API_KEY` | NVIDIA key used to generate proposals; optional `NVIDIA_MODEL` overrides the model |
+| `CRON_SECRET` | A random secret for the daily scheduled request |
+
+GitHub branch protection must allow the configured token to write to `main` and create the proposal branch. Keep these values in Vercel, never in browser code or Git. The hosted workflow works without running Desktop. A proposal may fail to generate if the model is unavailable or returns an invalid replacement.
+
 **Daily improvements:** Run Desktop from the JARVIS source checkout with Node.js, npm, Git and project dependencies installed. While running, it fetches `origin/main` and asks the configured JARVIS chat service for one improvement to a rotating set of mobile and voice files, at most once per day. The selected source is sent to that service. A proposal waits in **Admin → Daily improvements** until you approve or reject it. Approval runs `npm run check`, commits the selected file and pushes to `main`. The checkout must be clean and match `origin/main`; if main changed, reject the proposal and update the checkout before the next attempt. Failed checks restore the file. A failed push leaves the local commit in place. Proposals and backups live in `.jarvis-proposals/daily/`. Set `JARVIS_CHAT_URL` and, if needed, `JARVIS_ACCESS_TOKEN` in the environment to use a different service. Standalone Desktop and the hosted website cannot edit this checkout.
 
 Open **Improve JARVIS** in the website sidebar or command menu. Choose an interface file and optionally describe a goal; JARVIS can also propose one improvement itself. The selected source and goal are sent to the current chat provider. Review the current and proposed versions, then download the proposal JSON.

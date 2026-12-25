@@ -436,4 +436,4 @@ const setTheme=t=>{document.documentElement.dataset.theme=t;try{localStorage.set
 $('#theme').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
 try{setTheme(localStorage.getItem(profileKey('jarvis.theme'))||'dark')}catch{}
 renderList();showView('chat');restoreDraft();void loadModels();if('serviceWorker'in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}),{once:true});
-</script><link rel="stylesheet" href="/assets/jarvis-mobile.css"><link rel="stylesheet" href="/assets/jarvis-adaptive.css"><script src="/assets/jarvis-voice.js"></script><link rel="stylesheet" href="/assets/jarvis-improve.css"><script type="module" src="/assets/jarvis-improve.js"></script></body></html>
+</script><link rel="stylesheet" href="/assets/jarvis-mobile.css"><link rel="stylesheet" href="/assets/jarvis-adaptive.css"><script src="/assets/jarvis-voice.js"></script><link rel="stylesheet" href="/assets/jarvis-improve.css"><script type="module" src="/assets/jarvis-improve.js"></script><script type="module" src="/assets/jarvis-admin.js"></script></body></html>
