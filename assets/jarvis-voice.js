@@ -21,136 +21,227 @@
   inputRow.append(options, voice, document.querySelector('#go'));
   const panel = document.createElement('div');
   panel.className = 'voice-session'; panel.hidden = true;
-  panel.innerHTML = '<span class="pulse" aria-hidden="true"></span><span class="voice-status" role="status" aria-live="polite"></span><button type="button" class="voice-interrupt" hidden>Interrupt</button><button type="button" class="voice-end">End voice</button>';
+  panel.innerHTML = '<span class="pulse" aria-hidden="true"></span><span class="voice-status" role="status" aria-live="polite"></span><button type="button" class="voice-interrupt">Interrupt</button><button type="button" class="voice-end">End voice</button>';
   box.before(panel);
   const status = panel.querySelector('.voice-status');
   const interrupt = panel.querySelector('.voice-interrupt');
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
   const synth = window.speechSynthesis;
-  let session = 0, active = false, listener = null, finishSpeech = null, retry = 0;
-  let speakingTurn = 0, spokenLength = 0, muted = false, speechQueue = Promise.resolve();
-  const state = (name, text) => {
-    panel.dataset.state = name; status.textContent = text;
-    interrupt.hidden = name !== 'speaking' && name !== 'thinking';
-  };
-  function end() {
-    active = false; session++; speakingTurn = 0; muted = true;
-    if (listener) { try { listener.abort(); } catch {} listener = null; }
+  let session = 0, active = false, listener = null, finishSpeech = null, restartTimer = 0;
+  let speakingTurn = 0, spokenLength = 0, muted = false, speechQueue = Promise.resolve(), currentSpoken = '';
+  let turnQueue = Promise.resolve(), playbackGeneration = 0, assistantTalking = false, assistantText = '';
+  function state(name, text) {
+    panel.dataset.state = name;
+    status.textContent = text;
+    interrupt.hidden = !active || !['speaking', 'thinking', 'duplex'].includes(name);
+  }
+  function plain(text) {
+    return String(text || '').replace(/```[\s\S]*?```/g, ' Code is in the chat. ').replace(/[#*_>`]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
+  }
+  function normalize(text) { return plain(text).toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim(); }
+  function isEcho(text) {
+    const heard = normalize(text);
+    if (heard.length < 9 || heard.split(' ').filter(Boolean).length < 3) return false;
+    const output = normalize(currentSpoken);
+    return output.length > 12 && (output.includes(heard) || heard.includes(output.slice(-Math.min(output.length, heard.length))));
+  }
+  function finishOutput() {
+    assistantTalking = false;
     if (finishSpeech) { const done = finishSpeech; finishSpeech = null; done(); }
     if (synth) synth.cancel();
-    panel.hidden = true; voice.setAttribute('aria-pressed', 'false');
   }
-  function speak(text) {
+  function interruptOutput(abortRequest = false) {
+    playbackGeneration++;
+    muted = true;
+    speechQueue = Promise.resolve();
+    finishOutput();
+    if (abortRequest && typeof activeController !== 'undefined' && activeController) {
+      activeController.jarvisBargeIn = true;
+      activeController.abort();
+    }
+  }
+  function end() {
+    active = false; session++; speakingTurn = 0; muted = true;
+    clearTimeout(restartTimer);
+    if (listener) { const current = listener; listener = null; try { current.abort(); } catch {} }
+    finishOutput();
+    panel.hidden = true; voice.setAttribute('aria-pressed', 'false');
+    panel.dataset.state = 'idle';
+  }
+  function speak(text, id, generation) {
     if (!synth || !window.SpeechSynthesisUtterance) return Promise.resolve();
-    const plain = text.replace(/```[\s\S]*?```/g, ' Code is in the chat. ').replace(/[#*_`>]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
-    if (!plain) return Promise.resolve();
+    const speech = plain(text).slice(0, 3500);
+    if (!speech) return Promise.resolve();
     return new Promise(resolve => {
-      const utterance = new SpeechSynthesisUtterance(plain.slice(0, 3500));
+      const utterance = new SpeechSynthesisUtterance(speech);
+      currentSpoken = speech;
       utterance.lang = selectedReplyLanguage || selectedInputLanguage || navigator.language || 'en-US';
-      const done = () => { finishSpeech = null; resolve(); };
+      let completed = false;
+      const done = () => {
+        if (completed) return;
+        completed = true;
+        currentSpoken = '';
+        if (finishSpeech === done) finishSpeech = null;
+        if (active && session === id && playbackGeneration === generation) {
+          assistantTalking = false;
+          state('listening', 'Listening while JARVIS replies. Speak anytime to interrupt.');
+        }
+        resolve();
+      };
       finishSpeech = done;
       utterance.onend = done; utterance.onerror = done;
+      assistantTalking = true;
+      state('duplex', 'JARVIS is speaking · listening for you');
       synth.speak(utterance);
     });
   }
-  function queueSpeech(text, id) {
-    if (!text.trim()) return;
+  function queueSpeech(text, id, generation = playbackGeneration) {
+    if (!text.trim() || muted) return;
     speechQueue = speechQueue.then(async () => {
-      if (!active || session !== id || muted) return;
-      state('speaking', 'JARVIS is speaking');
-      await speak(text);
+      if (!active || session !== id || generation !== playbackGeneration || muted) return;
+      await speak(text, id, generation);
     }).catch(() => {});
   }
   window.addEventListener('jarvis:voice-text', event => {
     if (!speakingTurn || !active || muted || typeof event.detail !== 'string') return;
     const full = event.detail;
-    // Wait for complete sentences; code blocks are summarized when the reply finishes.
+    assistantText = full;
     if (full.includes('```')) return;
     const rest = full.slice(spokenLength);
     const boundary = /[.!?](?:\s|$)/.exec(rest);
     if (!boundary) return;
-    const end = spokenLength + boundary.index + 1;
-    queueSpeech(full.slice(spokenLength, end), speakingTurn);
-    spokenLength = end;
+    const endAt = spokenLength + boundary.index + 1;
+    queueSpeech(full.slice(spokenLength, endAt), speakingTurn);
+    spokenLength = endAt;
   });
   async function turn(words, id) {
     if (!active || session !== id) return;
     const liveCommand = new CustomEvent('jarvis:live-command', { cancelable:true, detail:{ words, result:null } });
     window.dispatchEvent(liveCommand);
     if (liveCommand.defaultPrevented) {
+      state('thinking', 'Working on that…');
       const reply = await liveCommand.detail.result;
       if (!active || session !== id) return;
-      speechQueue = Promise.resolve(); muted = false;
+      muted = false;
       if (reply) queueSpeech(reply, id);
       await speechQueue;
-      if (active && session === id) listen(id);
       return;
     }
-    state('thinking', 'Thinking…');
-    const previous = document.querySelector('#msgs .m.a:last-child');
-    speakingTurn = id; spokenLength = 0; muted = false; speechQueue = Promise.resolve();
-    await send(words);
+    if (busy && typeof activeController !== 'undefined' && activeController) {
+      activeController.jarvisBargeIn = true;
+      activeController.abort();
+      state('thinking', 'Switching to your question…');
+      const deadline = Date.now() + 5000;
+      while (busy && active && session === id && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 25));
+      if (busy) { state('error', 'The previous response is still stopping. Try once more.'); return; }
+    }
     if (!active || session !== id) return;
+    muted = false;
+    assistantText = '';
+    spokenLength = 0;
+    speakingTurn = id;
+    state('thinking', 'Thinking · still listening…');
+    const previous = document.querySelector('#msgs .m.a:last-child');
+    const generation = playbackGeneration;
+    await send(words);
+    if (!active || session !== id || generation !== playbackGeneration) return;
     speakingTurn = 0;
     const reply = document.querySelector('#msgs .m.a:last-child');
-    if (reply && reply !== previous && reply.dataset.raw) {
-      queueSpeech(reply.dataset.raw.slice(spokenLength), id);
-    }
+    if (reply && reply !== previous && reply.dataset.raw) queueSpeech(reply.dataset.raw.slice(spokenLength), id, generation);
     await speechQueue;
-    if (active && session === id) listen(id);
+    if (active && session === id && generation === playbackGeneration) {
+      state('listening', 'Listening while JARVIS replies. Speak anytime to interrupt.');
+    }
+  }
+  function enqueue(words, id) {
+    const text = String(words || '').trim();
+    if (!text || !active || session !== id || isEcho(text)) return;
+    if (busy || assistantTalking) {
+      interruptOutput(busy);
+      state('thinking', 'I heard you · switching now…');
+    }
+    turnQueue = turnQueue.then(() => turn(text, id)).catch(error => {
+      if (active && session === id) state('error', error?.message || 'Voice turn failed. Keep speaking or try again.');
+    });
   }
   function listen(id) {
-    if (!active || session !== id) return;
-    const rec = new Speech(); listener = rec;
+    if (!active || session !== id || !Speech || listener) return;
+    const rec = new Speech();
+    listener = rec;
     rec.lang = selectedInputLanguage || navigator.language || 'en-US';
-    rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 3;
-    let words = '', fatal = false;
-    state('listening', 'Listening…');
+    rec.interimResults = true;
+    rec.continuous = true;
+    rec.maxAlternatives = 1;
+    const finalized = new Set();
+    let fatal = false, partial = '';
+    if (!assistantTalking && !busy) state('listening', 'Listening…');
     rec.onresult = event => {
       if (!active || session !== id) return;
-      const results = Array.from(event.results);
-      words = results.filter(r => r.isFinal).map(r => r[0].transcript).join(' ').trim();
-      const interim = results.filter(r => !r.isFinal).map(r => r[0].transcript).join(' ').trim();
-      state('listening', interim || words || 'Listening…');
-      if (words) { try { rec.stop(); } catch {} }
+      let finalText = '';
+      for (let i = Math.max(0, event.resultIndex); i < event.results.length; i++) {
+        const result = event.results[i];
+        const transcript = result?.[0]?.transcript?.trim() || '';
+        if (result.isFinal && !finalized.has(i)) {
+          finalized.add(i);
+          finalText += (finalText ? ' ' : '') + transcript;
+        } else if (!result.isFinal) partial = transcript;
+      }
+      if (finalText) {
+        partial = '';
+        enqueue(finalText, id);
+      } else if (partial) {
+        if ((busy || assistantTalking) && !isEcho(partial)) {
+          // Pause spoken output as soon as speech is detected; wait for the
+          // recognition service's final transcript before starting the next turn.
+          if (!muted) interruptOutput(busy);
+          state('listening', 'I heard you: ' + partial);
+        } else if (!busy && !assistantTalking) state('listening', partial);
+      }
     };
     rec.onerror = event => {
-      if (!active || session !== id) return;
-      if (event.error !== 'no-speech' && event.error !== 'aborted') {
-        fatal = true;
-        state('error', event.error === 'not-allowed' ? 'Microphone access was denied. Allow it in your browser settings.' : 'Voice input unavailable: ' + event.error);
-      }
+      if (!active || session !== id || event.error === 'no-speech' || event.error === 'aborted') return;
+      fatal = ['not-allowed', 'service-not-allowed', 'audio-capture'].includes(event.error);
+      state('error', event.error === 'not-allowed' || event.error === 'service-not-allowed'
+        ? 'Microphone access was denied. Allow it in your browser settings.'
+        : event.error === 'audio-capture'
+          ? 'No microphone was found. Connect one and restart voice.'
+          : 'Voice recognition had a connection issue. Reconnecting…');
     };
     rec.onend = () => {
       if (listener === rec) listener = null;
       if (!active || session !== id) return;
       if (fatal) { active = false; voice.setAttribute('aria-pressed', 'false'); return; }
-      if (words) { retry = 0; void turn(words, id); }
-      else if (++retry <= 5) setTimeout(() => listen(id), 400);
-      else { state('error', 'No speech detected. End voice and start again when ready.'); active = false; voice.setAttribute('aria-pressed', 'false'); }
+      clearTimeout(restartTimer);
+      restartTimer = setTimeout(() => listen(id), 140);
     };
-    try { rec.start(); } catch {
-      listener = null; active = false; voice.setAttribute('aria-pressed', 'false');
-      state('error', 'Could not start the microphone. End voice and try again.');
+    try { rec.start(); }
+    catch {
+      if (listener === rec) listener = null;
+      if (active && session === id) {
+        state('listening', 'Reconnecting microphone…');
+        clearTimeout(restartTimer);
+        restartTimer = setTimeout(() => listen(id), 350);
+      }
     }
   }
   voice.setAttribute('aria-pressed', 'false');
   voice.onclick = () => {
     if (active) { end(); return; }
     panel.hidden = false;
-    if (!Speech) { state('error', 'Voice input is unavailable in this browser. Try a browser with speech recognition.'); return; }
+    if (!Speech) { state('error', 'Voice input is unavailable in this browser. Try Chrome or Edge.'); return; }
     if (typeof busy !== 'undefined' && busy) { state('error', 'Wait for the current reply to finish.'); return; }
     if (document.querySelector('#in').value.trim()) { state('error', 'Send or clear your draft before starting voice.'); return; }
     if (listener || (typeof recognition !== 'undefined' && recognition)) { state('error', 'Finish dictation before starting voice.'); return; }
-    active = true; retry = 0; voice.setAttribute('aria-pressed', 'true'); listen(++session);
+    active = true; muted = false; assistantText = ''; turnQueue = Promise.resolve();
+    voice.setAttribute('aria-pressed', 'true');
+    state('listening', 'Listening… speak naturally. JARVIS can be interrupted anytime.');
+    listen(++session);
   };
   panel.querySelector('.voice-end').onclick = end;
   interrupt.onclick = () => {
     if (!active) return;
-    muted = true;
-    if (typeof activeController !== 'undefined' && activeController) activeController.abort();
-    if (finishSpeech) { const done = finishSpeech; finishSpeech = null; done(); }
-    if (synth) synth.cancel();
+    interruptOutput(busy);
+    state('listening', 'Interrupted. Go ahead — I’m listening.');
   };
   window.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !active || document.querySelector('dialog[open]')) return;

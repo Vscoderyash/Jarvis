@@ -1,4 +1,4 @@
-const CACHE = 'jarvis-shell-v9';
+const CACHE = 'jarvis-shell-v10';
 const SHELL = ['/', '/manifest.webmanifest', '/jarvis-icon.svg', '/icons/jarvis-192.png', '/icons/jarvis-512.png', '/assets/jarvis-grammar.js', '/assets/jarvis-mobile.css', '/assets/jarvis-adaptive.css', '/assets/jarvis-voice.js', '/assets/jarvis-reactbits.css', '/assets/jarvis-reactbits.js', '/assets/jarvis-improve.js', '/assets/jarvis-improve-core.mjs', '/assets/jarvis-improve.css', '/assets/jarvis-admin.js'];
 SHELL.push('/assets/jarvis-provider-dialog.js', '/assets/jarvis-provider-dialog.css', '/assets/jarvis-live-workspace.js', '/assets/jarvis-live-workspace.css');
 

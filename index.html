@@ -404,7 +404,7 @@ async function send(text,chosen=pendingFiles,visualExtras=[]){text=(text||'').tr
    if(!full.trim())throw new Error('JARVIS sent an empty reply. Please try again.')}
   finishAsst(w,full);conversation.messages.push({role:'assistant',content:full});save();
  }catch(e){
-  if(e?.name==='AbortError'){
+  if(e?.name==='AbortError'&&activeController?.jarvisBargeIn){w.remove()}else if(e?.name==='AbortError'){
    const stopped=full.trim()?full+'\n\n[Generation stopped.]':'Generation stopped.';
    finishAsst(w,stopped);conversation.messages.push({role:'assistant',content:stopped});save();
   }else{

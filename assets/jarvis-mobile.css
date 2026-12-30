@@ -8,6 +8,8 @@
 .voice-session[hidden] { display:none!important; }
 .voice-session .pulse { width:10px; height:10px; flex:none; border-radius:50%; background:#78b9ff; box-shadow:0 0 12px #78b9ff80; }
 .voice-session[data-state=listening] .pulse { animation:voicePulse 1.2s ease-in-out infinite; }
+.voice-session[data-state=duplex] .pulse { background:#8bd2a7; box-shadow:0 0 12px #8bd2a780; animation:voicePulse .8s ease-in-out infinite; }
+.voice-session[data-state=thinking] .pulse { background:#b7c8ff; box-shadow:0 0 12px #b7c8ff80; animation:voicePulse .8s ease-in-out infinite; }
 .voice-session .voice-status { flex:1; min-width:0; font-size:15px; overflow-wrap:anywhere; }
 .voice-session button { min-height:40px; padding:6px 12px; border-radius:999px; border:1px solid var(--line); }
 .voice-session button[hidden] { display:none!important; }
