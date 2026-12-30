@@ -75,6 +75,17 @@
   });
   async function turn(words, id) {
     if (!active || session !== id) return;
+    const liveCommand = new CustomEvent('jarvis:live-command', { cancelable:true, detail:{ words, result:null } });
+    window.dispatchEvent(liveCommand);
+    if (liveCommand.defaultPrevented) {
+      const reply = await liveCommand.detail.result;
+      if (!active || session !== id) return;
+      speechQueue = Promise.resolve(); muted = false;
+      if (reply) queueSpeech(reply, id);
+      await speechQueue;
+      if (active && session === id) listen(id);
+      return;
+    }
     state('thinking', 'Thinking…');
     const previous = document.querySelector('#msgs .m.a:last-child');
     speakingTurn = id; spokenLength = 0; muted = false; speechQueue = Promise.resolve();
@@ -141,5 +152,11 @@
     if (finishSpeech) { const done = finishSpeech; finishSpeech = null; done(); }
     if (synth) synth.cancel();
   };
+  window.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !active || document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    if (!interrupt.hidden) interrupt.click();
+    else end();
+  });
   window.addEventListener('pagehide', end);
 })();
