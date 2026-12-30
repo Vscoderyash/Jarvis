@@ -1,4 +1,4 @@
-const CACHE = 'jarvis-shell-v6';
+const CACHE = 'jarvis-shell-v8';
 const SHELL = ['/', '/manifest.webmanifest', '/jarvis-icon.svg', '/icons/jarvis-192.png', '/icons/jarvis-512.png', '/assets/jarvis-grammar.js', '/assets/jarvis-mobile.css', '/assets/jarvis-adaptive.css', '/assets/jarvis-voice.js', '/assets/jarvis-reactbits.css', '/assets/jarvis-reactbits.js', '/assets/jarvis-improve.js', '/assets/jarvis-improve-core.mjs', '/assets/jarvis-improve.css', '/assets/jarvis-admin.js'];
 
 self.addEventListener('install', event => {
@@ -20,7 +20,7 @@ self.addEventListener('fetch', event => {
     }).catch(async () => (await caches.match(request)) || (await caches.match('/'))));
     return;
   }
-  if (SHELL.includes(url.pathname)) {
+  if (SHELL.includes(url.pathname) || ['/assets/jarvis-provider-dialog.js', '/assets/jarvis-provider-dialog.css'].includes(url.pathname)) {
     if (/\.(js|mjs|css)$/.test(url.pathname)) {
       event.respondWith(fetch(request).then(response => {
         if (response.ok) void caches.open(CACHE).then(cache => cache.put(request, response.clone()));

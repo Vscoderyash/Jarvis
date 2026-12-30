@@ -1,0 +1,3 @@
+#apiKeyDialog .key-actions { flex-wrap:wrap; }
+#apiKeyDialog .key-actions button { white-space:nowrap; }
+#apiKeyDialog .key-status { overflow-wrap:anywhere; }
