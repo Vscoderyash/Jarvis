@@ -1,5 +1,5 @@
 JARVIS Browser Agent v3 (Chrome / Edge / Brave)
-New: plans before acting, checks each step and changes tactics, natural male voice (pick "Natural" voices in Edge, or run JARVIS Desktop), size setting, links to JARVIS Desktop for the whole computer.
+New: plans before acting, checks each step and changes tactics, natural male voice (pick "Natural" voices in Edge, or run JARVIS Desktop), size setting, links to JARVIS Desktop for the whole computer. When the microphone is enabled, Pip speaks a short acknowledgement immediately, skips the extra planning request in Smart mode, and uses the quick action path before speaking its progress or result.
 
 Install / update:
 1. Unzip this folder (replace the old one).

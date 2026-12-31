@@ -14,8 +14,8 @@ class Mouth:
         self._no_edge = False
         threading.Thread(target=self._worker, daemon=True).start()
 
-    def say(self, text):
-        if self.enabled and text: self.q.put(str(text))
+    def say(self, text, fast=False):
+        if self.enabled and text: self.q.put((str(text), bool(fast)))
 
     def stop(self):
         while not self.q.empty():
@@ -28,12 +28,15 @@ class Mouth:
 
     def _worker(self):
         while True:
-            text = self.q.get()
+            text, fast = self.q.get()
             self.speaking.set(); self._stop.clear()
             try:
                 for chunk in [c for c in re.split(r"(?<=[.!?])\s+", text) if c.strip()]:
                     if self._stop.is_set(): break
-                    self._speak(chunk)
+                    if fast:
+                        try: self._system_voice(chunk)
+                        except Exception: self._speak(chunk)
+                    else: self._speak(chunk)
             except Exception as e:
                 self.log(f"[voice] {e}")
             finally:

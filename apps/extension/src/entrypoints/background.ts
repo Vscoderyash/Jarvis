@@ -86,9 +86,10 @@ async function captureActiveTab(tabId: number): Promise<string | null> {
     if (overlayHidden) void chrome.tabs.sendMessage(tabId, { type: 'screenVision:showOverlay' }).catch(() => {});
   }
 }
-async function ask(messages, phase, tabId) {
+async function ask(messages, phase, tabId, forceQuick = false) {
   const settings = await chrome.storage.local.get(['brain', 'accessToken', 'replyLanguage', 'screenVision']) as Record<string, unknown>;
   const brain = typeof settings.brain === 'string' ? settings.brain : 'fast';
+  const smart = brain === 'smart' && !forceQuick;
   const controller = new AbortController();
   if (typeof tabId === 'number') { activeRequests.get(tabId)?.abort(); activeRequests.set(tabId, controller); }
   let timeout;
@@ -100,7 +101,7 @@ async function ask(messages, phase, tabId) {
     if (settings.screenVision && typeof tabId === 'number' && !screenshot) {
       return { error: 'Screen awareness is on, but JARVIS could not capture the active tab. Keep the tab focused and try again.' };
     }
-    const request = { mode: phase === 'plan' ? 'planner' : 'agent', provider: 'nvidia', smart: brain === 'smart', power: brain === 'smart' ? 'deep' : 'quick', replyLanguage: settings.replyLanguage, messages: withRules(messages, phase, Boolean(screenshot)), ...(screenshot ? { attachments: [{ name: 'active-tab.jpg', data: screenshot }] } : {}) };
+    const request = { mode: phase === 'plan' ? 'planner' : 'agent', provider: 'nvidia', smart, power: smart ? 'deep' : 'quick', replyLanguage: settings.replyLanguage, messages: withRules(messages, phase, Boolean(screenshot)), ...(screenshot ? { attachments: [{ name: 'active-tab.jpg', data: screenshot }] } : {}) };
     const r = await fetch(DEFAULT_API, { method: 'POST', headers, body: JSON.stringify(request), signal: controller.signal });
     const t = await r.text();
     if (!r.ok) {
@@ -142,7 +143,7 @@ chrome.runtime.onMessage.addListener((m, s, send) => {
   if (m.type === 'nav' && s.tab && /^https?:\/\//i.test(m.url)) { chrome.tabs.update(s.tab.id, { url: m.url }); send(true); return; }
   if (m.type === 'tabs') { tabsOp(m, s).then(send); return true; }
   if (m.type === 'say') { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'say', text: m.text })); send(true); return; }
-  if (m.type === 'ask') { ask(m.messages, m.phase, s.tab?.id).then(send); return true; }
+  if (m.type === 'ask') { ask(m.messages, m.phase, s.tab?.id, m.fast === true).then(send); return true; }
 });
 // Give the Pip companion a small acknowledgement when switching tabs.
 const inject = id => chrome.scripting.executeScript({ target: { tabId: id }, files: ['content-scripts/content.js'] }).catch(() => {});

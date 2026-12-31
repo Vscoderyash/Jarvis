@@ -144,9 +144,9 @@ export default defineContentScript({
   function speak(t: string, long = false) { if (!speakOn) return; if (companionOn) { bg({ type: 'say', text: String(t).slice(0, 300) }); return; } if (!window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).slice(0, long ? 1800 : 220)); if (voice) { u.voice = voice; u.lang = voice.lang; } else if (replyLanguage) u.lang = replyLanguage; u.rate = long ? 1 : 1.04; u.pitch = 1; speechSynthesis.speak(u); } catch {} }
   function say(cls, text) {
     if (cls === 'a') { speak(text); setActivity('Done · ' + String(text).replace(/\s+/g, ' ').slice(0, 64)); }
-    else if (cls === 'e') setActivity('Needs attention · ' + String(text).replace(/\s+/g, ' ').slice(0, 58), 'error');
+    else if (cls === 'e') { setActivity('Needs attention · ' + String(text).replace(/\s+/g, ' ').slice(0, 58), 'error'); if (listening && speakOn) speak(text); }
     else if (cls === 'u') setActivity('Task received', 'working');
-    else if (cls === 's' && /needs your ok|approve/i.test(text)) setActivity('Waiting for your approval', 'waiting');
+    else if (cls === 's' && /needs your ok|approve/i.test(text)) { setActivity('Waiting for your approval', 'waiting'); if (listening && speakOn) speak(text); }
     const d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = text; logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight; if (panel.classList.contains('open')) fit(); }
   const approve = (text: string) => new Promise<boolean>(res => { say('s', 'Needs your OK: ' + text); $('#ap').classList.add('on'); toggle(true); approveResolve = ok => { $('#ap').classList.remove('on'); approveResolve = null; res(ok); }; });
   $('#yes').onclick = () => approveResolve && approveResolve(true);
@@ -321,7 +321,7 @@ export default defineContentScript({
   async function loop() {
     if (running) return; running = true; orb.classList.add('busy');
     try {
-      if (brain === 'smart' && !job.plan && !job.noplan && job.goal.split(/\s+/).length > 5) {   // Smart mode plans first; Fast mode starts acting immediately.
+      if (brain === 'smart' && !listening && !job.plan && !job.noplan && job.goal.split(/\s+/).length > 5) {   // Typed Smart tasks plan first; voice tasks use the fast action path.
         job.noplan = true;
         const pr = await bg({ type: 'ask', phase: 'plan', messages: [{ role: 'user', content: JSON.stringify({ goal: job.goal, playbook: playbookFor(), userFacts: facts.slice(0, 15), examples: recall(job.goal).examples, lessons: recall(job.goal).lessons, url: location.href, title: document.title, visible: snap().filter(e => e.onScreen).slice(0, 25).map(e => e.label).filter(Boolean) }) }] });
         const pl = pr && !pr.error && parse(pr.text);
@@ -331,7 +331,7 @@ export default defineContentScript({
         if (job.steps >= 35) { await finish('Step limit reached. Tell me to continue if needed.'); break; }
         setActivity('Thinking · checking this tab', 'working');
         const rc = recall(job.goal), payload = { goal: job.goal, playbook: playbookFor(), examples: rc.examples, lessons: rc.lessons, userFacts: facts.slice(0, 15), plan: job.plan, lastResult: job.last, hint: job.hint, url: location.href, title: document.title, text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 2200), elements: (() => { const all = snap(500); return [...all.filter(e => e.onScreen), ...all.filter(e => !e.onScreen)].slice(0, 100); })(), history: job.history.slice(-8) };
-        const res = await bg({ type: 'ask', messages: [{ role: 'user', content: JSON.stringify(payload) }] });
+        const res = await bg({ type: 'ask', fast: listening, messages: [{ role: 'user', content: JSON.stringify(payload) }] });
         if (!res || res.error) { if (job.status !== 'running') break; say('e', (res && res.error) || 'No response from JARVIS server.'); await finish(); break; }
         const a = res.reply || parse(res.text); job.steps++;
         if (!a) { job.history.push('unreadable reply'); job.bad = (job.bad || 0) + 1; await save(); if (job.bad >= 2) { say('e', 'JARVIS could not get a usable reply. Open the toolbar popup and test the built-in JARVIS service connection.'); await finish(); break; } await sleep(600); continue; }
@@ -357,6 +357,7 @@ export default defineContentScript({
     job.steps = 0; job.bad = 0;
     setActivity(brain === 'smart' ? 'Thinking through the steps…' : 'Starting task', 'working');
     say('s', brain === 'smart' ? 'Thinking through the steps…' : 'Working…');
+    if (listening && speakOn) speak('Okay, I’m on it.');
     await save(); await loop();
   }
   $('#go').onclick = () => { const i = $<HTMLInputElement>('#in'); const t = i.value; i.value = ''; handle(t); };

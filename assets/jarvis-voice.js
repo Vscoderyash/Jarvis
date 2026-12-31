@@ -39,6 +39,21 @@
     return String(text || '').replace(/```[\s\S]*?```/g, ' Code is in the chat. ').replace(/[#*_>`]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
   }
   function normalize(text) { return plain(text).toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim(); }
+  function speechBoundary(text) {
+    const boundaries = [];
+    const sentence = /[.!?](?=\s|$)/.exec(text);
+    if (sentence) boundaries.push(sentence.index + 1);
+    for (const match of text.matchAll(/[,;:](?=\s|$)/g)) {
+      if (text.slice(0, match.index).trim().split(/\s+/).length >= 7) { boundaries.push(match.index + 1); break; }
+    }
+    const words = [...text.matchAll(/\S+/g)];
+    if (words.length >= 16) boundaries.push(words[13].index + words[13][0].length);
+    if (!boundaries.length && text.length >= 110) {
+      const space = text.lastIndexOf(' ', 96);
+      if (space >= 60) boundaries.push(space);
+    }
+    return boundaries.length ? Math.min(...boundaries) : 0;
+  }
   function isEcho(text) {
     const heard = normalize(text);
     if (heard.length < 9 || heard.split(' ').filter(Boolean).length < 3) return false;
@@ -108,9 +123,9 @@
     assistantText = full;
     if (full.includes('```')) return;
     const rest = full.slice(spokenLength);
-    const boundary = /[.!?](?:\s|$)/.exec(rest);
+    const boundary = speechBoundary(rest);
     if (!boundary) return;
-    const endAt = spokenLength + boundary.index + 1;
+    const endAt = spokenLength + boundary;
     queueSpeech(full.slice(spokenLength, endAt), speakingTurn);
     spokenLength = endAt;
   });
@@ -141,9 +156,10 @@
     spokenLength = 0;
     speakingTurn = id;
     state('thinking', 'Thinking · still listening…');
+    queueSpeech('Okay, I’m on it.', id);
     const previous = document.querySelector('#msgs .m.a:last-child');
     const generation = playbackGeneration;
-    await send(words);
+    await send(words, pendingFiles, [], null, true);
     if (!active || session !== id || generation !== playbackGeneration) return;
     speakingTurn = 0;
     const reply = document.querySelector('#msgs .m.a:last-child');
@@ -153,6 +169,10 @@
       state('listening', 'Listening while JARVIS replies. Speak anytime to interrupt.');
     }
   }
+  window.addEventListener('jarvis:voice-error', event => {
+    if (!active || !speakingTurn || typeof event.detail !== 'string') return;
+    queueSpeech(`I could not finish that request. ${event.detail}`, speakingTurn);
+  });
   function enqueue(words, id) {
     const text = String(words || '').trim();
     if (!text || !active || session !== id || isEcho(text)) return;

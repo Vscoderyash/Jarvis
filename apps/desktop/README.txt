@@ -13,7 +13,7 @@ INSTALL (Windows)
 
 USE
  Daily improvements: Run Desktop from the JARVIS source checkout with Node.js, npm, Git and project dependencies installed. While running, it fetches main and prepares a proposal at most once per day. Open Admin to review the diff, approve or reject it. Approval runs workspace checks, commits the file and pushes to main. The checkout must be clean and current. A standalone Desktop ZIP cannot review or edit the source checkout. See the root README for details.
- Click Voice off in Pip to start a hands-free conversation without repeating the wake word. Click Voice on to return to wake-word mode. Turning it on while JARVIS speaks stops the current voice output. The microphone pauses while JARVIS speaks to avoid hearing its own voice; use Stop to interrupt a task. Set speech_end_ms in config.json to adjust the pause before a spoken phrase is processed (450–1500 ms).
+ Click Voice off in Pip to start a hands-free conversation without repeating the wake word. Click Voice on to return to wake-word mode. Turning it on while JARVIS speaks stops the current voice output. The microphone pauses while JARVIS speaks to avoid hearing its own voice; use Stop to interrupt a task. Each microphone AI request gets a short acknowledgement from the local system voice while JARVIS works, and uses the quick reasoning path to skip a separate planning request. The final answer uses the configured voice. Set speech_end_ms in config.json to adjust the pause before a spoken phrase is processed (450–1500 ms).
  Say "Jarvis" then your command. After he answers you can keep talking for 12 seconds without repeating "Jarvis".
  Examples:
    "Jarvis, open Notepad and type hello then press enter"     "volume up" / "set volume to 40" / "mute"

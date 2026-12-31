@@ -123,13 +123,14 @@ class Brain:
         return {"understanding": data.get("understanding", goal), "steps": data.get("steps") or [], "success": data.get("success", ""),
                 "risks": data.get("risks", ""), "ask": (data.get("ask") or "").strip()}
 
-    def run(self, goal):
+    def run(self, goal, fast=False):
         """Returns a short spoken summary."""
         if self.paused_goal and str(goal).strip().lower() in ("continue", "go on", "resume", "keep going"):
             goal, self.paused_goal = self.paused_goal, None
         elif self.paused_goal:
             self.paused_goal = None
-        if self.cfg.get("brain") == "smart":
+        use_smart = self.cfg.get("brain") == "smart" and not fast
+        if use_smart:
             plan = self.plan(goal)
         else:
             self.smart = False
@@ -160,7 +161,7 @@ class Brain:
             hint = ""
             if len(seen) >= 3 and len(set(seen[-3:])) == 1:
                 hint = "You repeated the same action 3 times without progress. Choose a different approach or use ask."
-            self.smart = self.cfg.get("brain") == "smart"
+            self.smart = use_smart
             payload = json.dumps({"goal": goal, "plan": plan, "history": history[-8:], "hint": hint, "step": step + 1, **self._context(goal)})
             raw = self.llm(STEP_RULES, payload)
             if self.screen_revoked: return self._screen_revoked_reply(goal)

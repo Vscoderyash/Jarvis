@@ -120,10 +120,10 @@ class App:
             self.state("busy", labels.get(action, "Working on your task"))
     def state(self, st, text=None):
         if self.ui: self.ui.set_state(st, text)
-    def say(self, text):
+    def say(self, text, fast=False):
         self.log("JARVIS: " + text)
         if self.ui: self.ui.add_message("jarvis", text)
-        self.state("speaking", text); self.mouth.say(text)
+        self.state("speaking", text); self.mouth.say(text, fast=fast)
     def stop_task(self):
         self.brain.abort(); self.brain.paused_goal = None
         while True:
@@ -205,28 +205,28 @@ class App:
             self.asking_user.clear()
 
     # ---- understanding ----
-    def handle(self, text):
+    def handle(self, text, from_voice=False):
         if not self.command_lock.acquire(blocking=False):
-            self.pending_tasks.put(text)
+            self.pending_tasks.put((text, from_voice))
             self.brain.abort()
             self.state("busy", "Pausing the current step to follow your update…")
             if self.ui: self.ui.add_message("you", text)
             return
         try:
-            current, record_input = text, True
+            current, record_input, voice_input = text, True, from_voice
             while current and self.running:
                 self.brain.cancelled = False
                 self.brain.screen_revoked = False
-                self._handle(current, record_input=record_input)
+                self._handle(current, record_input=record_input, from_voice=voice_input)
                 try:
-                    current = self.pending_tasks.get_nowait()
+                    current, voice_input = self.pending_tasks.get_nowait()
                     record_input = False
                 except queue.Empty:
                     current = None
         finally:
             self.command_lock.release()
 
-    def _handle(self, text, record_input=True):
+    def _handle(self, text, record_input=True, from_voice=False):
         text = norm(self.memory.fix(text))
         self.log("YOU: " + text); self.state("busy", text)
         if self.ui and record_input: self.ui.add_message("you", text)
@@ -241,7 +241,9 @@ class App:
             if cmd: self.run_tool(cmd["tool"], cmd["args"], part)
             else:
                 self.state("thinking", "Thinking: " + part)
-                try: reply = self.brain.run(part)
+                fast_voice = from_voice or self.voice_conversation
+                if fast_voice: self.say("One moment.", fast=True)
+                try: reply = self.brain.run(part, fast=fast_voice)
                 except Exception as e: reply = f"I could not reach my brain: {e}"
                 self.say(reply)
                 if self.brain.cancelled:
@@ -334,7 +336,7 @@ class App:
                         text = rest
                     elif time.time() > self.active_until and not self.voice_conversation:
                         continue
-                self.handle(text)
+                self.handle(text, from_voice=True)
                 self.active_until = time.time() + self.cfg["active_seconds"]
                 continue
             if self.cfg["wake_required"]:
@@ -347,7 +349,7 @@ class App:
                     if not rest: self.say(f"Yes, {self.cfg['address']}?"); continue
                     text = rest
                 elif time.time() > self.active_until and not direct_vr and not self.voice_conversation: continue
-            self.handle(text)
+            self.handle(text, from_voice=True)
             self.active_until = time.time() + self.cfg["active_seconds"]
 
     def run(self):
