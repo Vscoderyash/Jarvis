@@ -159,7 +159,7 @@ module.exports = async (req, res) => {
   // A :batch model is only callable through OpenRouter's asynchronous batch endpoint.
   if (provider === 'openrouter') requestedModel = requestedModel.replace(/:batch$/i, '');
   if (requestedModel && !/^[A-Za-z0-9_./:+-]{1,200}$/.test(requestedModel)) return res.status(400).json({ error: 'Invalid model selection.' });
-  if (provider === 'datara' && requestedModel && !/^datara-(?:brain|100k|500k|1m|coder-1m|coder-10m|phase2)$/.test(requestedModel)) return res.status(400).json({ error: 'Choose an available DATARA model.' });
+  if (provider === 'datara' && requestedModel && !/^datara-(?:brain|100k|500k|1m|coder-(?:1m|5m|10m)|phase2)$/.test(requestedModel)) return res.status(400).json({ error: 'Choose an available DATARA model.' });
   const requestedMode = body && body.mode;
   const planner = requestedMode === 'planner';
   const raw = Boolean(requestedMode === 'raw' && typeof body.system === 'string');

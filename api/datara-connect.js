@@ -31,7 +31,7 @@ module.exports = async (req, res) => {
     if (typeof payload.access_token !== 'string' || !/^dta_[A-Za-z0-9_-]{1,196}$/.test(payload.access_token)) {
       return res.status(502).json({ error: 'DATARA returned an invalid connection token.' });
     }
-    if (typeof payload.model !== 'string' || !/^datara-(?:brain|100k|500k|1m|coder-1m|coder-10m|phase2)$/.test(payload.model)
+    if (typeof payload.model !== 'string' || !/^datara-(?:brain|100k|500k|1m|coder-(?:1m|5m|10m)|phase2)$/.test(payload.model)
       || !Number.isInteger(payload.max_tokens) || payload.max_tokens < 1 || payload.max_tokens > 128
       || !Number.isFinite(payload.temperature) || payload.temperature < 0 || payload.temperature > 1.5) {
       return res.status(502).json({ error: 'DATARA returned invalid model settings.' });
