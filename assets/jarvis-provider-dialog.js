@@ -68,7 +68,7 @@
     try {
       if (id === 'custom') sessionStorage.setItem(profileKey(CUSTOM_PROVIDER_KEY), JSON.stringify(customProvider));
       const next = { ...providerKeys, [id]:value };
-      sessionStorage.setItem(profileKey(PROVIDER_KEYS_KEY), JSON.stringify(next));
+      localStorage.setItem(profileKey(PROVIDER_KEYS_KEY), JSON.stringify(next));
       providerKeys = next;
       if (id === 'datara') {
         dataraKnowledgeEnabled = true;
@@ -82,7 +82,7 @@
   remove.onclick = () => {
     const next = { ...providerKeys }; delete next[provider.value];
     try {
-      sessionStorage.setItem(profileKey(PROVIDER_KEYS_KEY), JSON.stringify(next));
+      localStorage.setItem(profileKey(PROVIDER_KEYS_KEY), JSON.stringify(next));
       providerKeys = next;
       if (provider.value === 'datara') {
         dataraKnowledgeEnabled = false;
