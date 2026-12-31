@@ -1,6 +1,6 @@
 // POST /api/chat { messages:[{role,content}] } -> streamed plain text
 const { readAttachments } = require('./attachments');
-const { DATARA_BASE, fetchDataraKnowledge, isValidDataraKey } = require('./datara');
+const { DATARA_BASE, buildDataraChatRequest, dataraChatText, fetchDataraKnowledge, isValidDataraKey } = require('./datara');
 const { timingSafeEqual } = require('node:crypto');
 const dns = require('node:dns/promises');
 const https = require('node:https');
@@ -97,7 +97,7 @@ async function providerErrorDetail(response) {
       ? payload.detail.slice(0, 3).map(item => `${Array.isArray(item.loc) ? item.loc.join('.') + ': ' : ''}${item.msg || 'invalid value'}`).join('; ')
       : typeof payload.detail === 'string' ? payload.detail : '';
     const detail = payload.error?.message || (typeof payload.error === 'string' ? payload.error : '') || payload.message || validation || '';
-    return String(detail).replace(/[\r\n\t]+/g, ' ').replace(/(?:sk-[A-Za-z0-9_-]{12,}|Bearer\s+[^\s,]+)/gi, '[redacted]').slice(0, 220);
+    return String(detail).replace(/[\r\n\t]+/g, ' ').replace(/(?:(?:sk-|dtr_|dta_)[A-Za-z0-9_-]{12,}|Bearer\s+[^\s,]+)/gi, '[redacted]').slice(0, 220);
   } catch { return ''; }
 }
 async function liveModels(key, useSharedCache = true) {
@@ -152,7 +152,7 @@ module.exports = async (req, res) => {
     openrouter: { key: validClientKey ? clientKey : process.env.OPENROUTER_API_KEY, base: OPENROUTER_BASE },
     anthropic: { key: validClientKey ? clientKey : process.env.ANTHROPIC_API_KEY, base: ANTHROPIC_BASE },
   }[provider];
-  if (!settings || !settings.key) return res.status(503).json({ error: provider === 'custom' ? 'Save a custom API key before chatting.' : provider === 'datara' ? 'Save a DATARA API key in JARVIS provider settings.' : `${provider} is not configured on the server.` });
+  if (!settings || !settings.key) return res.status(503).json({ error: provider === 'custom' ? 'Save a custom API key before chatting.' : provider === 'datara' ? 'Connect a DATARA key from the DATARA website before chatting.' : `${provider} is not configured on the server.` });
   if (!validClientKey && provider !== 'nvidia' && !process.env.JARVIS_ACCESS_TOKEN) return res.status(503).json({ error: 'Set JARVIS_ACCESS_TOKEN on the server before enabling additional providers.' });
   if (!validClientKey && provider !== 'nvidia' && !hasValidAccess(req)) return res.status(401).json({ error: 'Connect JARVIS provider access before using this model.' });
   let requestedModel = typeof (body && body.model) === 'string' ? body.model.trim() : '';
@@ -171,6 +171,8 @@ module.exports = async (req, res) => {
   const languageRule = replyLanguage ? `Reply to the user in ${replyLanguage}. Preserve code, URLs, identifiers, and required JSON keys/action values exactly.` : '';
   const power = ['quick', 'balanced', 'deep'].includes(body && body.power) ? body.power : body && body.smart ? 'deep' : 'balanced';
   const maxTokens = { quick: 1200, balanced: 3200, deep: 5200 }[power];
+  const dataraMaxTokens = Number.isInteger(body && body.dataraMaxTokens) ? Math.max(1, Math.min(128, body.dataraMaxTokens)) : 96;
+  const dataraTemperature = Number.isFinite(body && body.dataraTemperature) ? Math.max(0, Math.min(1.5, body.dataraTemperature)) : 0.2;
   const messages = (Array.isArray(body && body.messages) ? body.messages : []).filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string').slice(-12).map(m => ({ role: m.role, content: m.content.slice(0, 12000) }));
   const memories = Array.isArray(body && body.memories) ? body.memories.filter(item => typeof item === 'string').slice(0, 8).map(item => item.trim().slice(0, 1200)).filter(Boolean) : [];
   if (!messages.some(m => m.role === 'user')) return res.status(400).json({ error: 'No user message.' });
@@ -187,7 +189,7 @@ module.exports = async (req, res) => {
   if (body && body.dataraKnowledge === true && provider !== 'datara') {
     const dataraClientKey = String(req.headers['x-jarvis-datara-key'] || '');
     const dataraKey = isValidDataraKey(dataraClientKey) ? dataraClientKey : process.env.DATARA_API_KEY || '';
-    if (!dataraKey) return res.status(400).json({ error: 'Add your DATARA API key in JARVIS provider settings to use Brain context.' });
+    if (!dataraKey) return res.status(400).json({ error: 'Connect DATARA from the DATARA website to use Brain context.' });
     if (!isValidDataraKey(dataraClientKey) && !process.env.JARVIS_ACCESS_TOKEN) return res.status(503).json({ error: 'Set JARVIS_ACCESS_TOKEN before using the server DATARA key.' });
     if (!isValidDataraKey(dataraClientKey) && !hasValidAccess(req)) return res.status(401).json({ error: 'Connect JARVIS provider access before using the server DATARA key.' });
     try {
@@ -227,10 +229,12 @@ module.exports = async (req, res) => {
           ? { Authorization: `Bearer ${settings.key}`, 'Content-Type': 'application/json' }
           : { Authorization: `Bearer ${settings.key}`, 'Content-Type': 'application/json', ...(provider === 'openrouter' ? { 'X-Title': 'JARVIS' } : {}) };
       const requestedMaxTokens = planner ? 1000 : agent ? 500 : maxTokens;
-      const responseMaxTokens = provider === 'datara' ? Math.min(requestedMaxTokens, 128) : requestedMaxTokens;
-      const request = provider === 'anthropic'
-        ? { model, system, messages: anthropicMessages(messages), max_tokens: responseMaxTokens, stream: true, ...(webSearch ? { tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }] } : {}) }
-        : { model, messages: [{ role: 'system', content: system }, ...messages], temperature: agent || planner ? 0.2 : power === 'deep' ? 0.35 : 0.5, max_tokens: responseMaxTokens, stream: true };
+      const responseMaxTokens = provider === 'datara' ? Math.min(requestedMaxTokens, dataraMaxTokens, 128) : requestedMaxTokens;
+      const request = provider === 'datara'
+        ? buildDataraChatRequest({ model, messages: [{ role: 'system', content: system }, ...messages], maxTokens: responseMaxTokens, temperature: dataraTemperature })
+        : provider === 'anthropic'
+          ? { model, system, messages: anthropicMessages(messages), max_tokens: responseMaxTokens, stream: true, ...(webSearch ? { tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }] } : {}) }
+          : { model, messages: [{ role: 'system', content: system }, ...messages], temperature: agent || planner ? 0.2 : power === 'deep' ? 0.35 : 0.5, max_tokens: responseMaxTokens, stream: true };
       const sendRequest = () => provider === 'custom'
         ? postCustomProvider(endpoint, settings.address, settings.key, request, ctl.signal)
         : fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(request), signal: ctl.signal });
@@ -242,6 +246,15 @@ module.exports = async (req, res) => {
         if (!ctl.signal.aborted) r = await sendRequest();
       }
       if (!r.ok) { const detail = await providerErrorDetail(r); errors.push(provider + '/' + model + ' returned ' + r.status + (detail ? ': ' + detail : '')); if (provider === 'nvidia' && r.status === 503 && /content safety screening.*(?:unavailable|temporar)/i.test(detail)) break; if (provider === 'nvidia' && (r.status === 404 || r.status === 410) && cache.ids) { cache.ids.delete(model); if (!cache.ids.size) cache = { at: 0, ids: null }; } if (r.status === 401 || r.status === 403) { cache = { at: 0, ids: null }; break; } continue; }
+      if (provider === 'datara') {
+        let payload;
+        try { payload = await r.json(); } catch { errors.push(model + ': DATARA returned invalid JSON'); continue; }
+        const content = dataraChatText(payload);
+        if (!content.trim()) { errors.push(model + ': DATARA returned an empty reply'); continue; }
+        res.status(200); res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.setHeader('Cache-Control', 'no-cache, no-transform'); res.setHeader('X-Model', model); res.setHeader('X-Provider', provider); res.setHeader('X-DATARA-Context', 'off');
+        res.write(content);
+        return res.end();
+      }
       const begin = () => {
         res.status(200); res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.setHeader('Cache-Control', 'no-cache, no-transform'); res.setHeader('X-Model', model); res.setHeader('X-Provider', provider); res.setHeader('X-DATARA-Context', knowledgeContext ? 'used' : dataraKnowledgeUnavailable ? 'unavailable' : 'off');
       };

@@ -1,4 +1,5 @@
 const { timingSafeEqual } = require('node:crypto');
+const { verifyDataraKey } = require('./datara');
 
 const CACHE_MS = 5 * 60 * 1000;
 const DATARA_BASE = (process.env.DATARA_BASE_URL || 'https://datara-xi.vercel.app/v1').replace(/\/+$/, '');
@@ -18,6 +19,7 @@ async function getModels(id, key, authorized, skipCache = false) {
   const cached = cache.get(id);
   if (!skipCache && cached && Date.now() - cached.at < CACHE_MS) return cached.models;
   if (id !== 'nvidia' && !authorized) return [];
+  if (id === 'datara' && !await verifyDataraKey(key)) throw new Error('DATARA key is invalid.');
 
   const base = id === 'nvidia'
     ? (process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, '')
@@ -63,9 +65,9 @@ module.exports = async (req, res) => {
   const clientProvider = String(req.headers['x-jarvis-provider'] || '');
   const clientKey = String(req.headers['x-jarvis-provider-key'] || '');
   const dataraKey = String(req.headers['x-jarvis-datara-key'] || '');
-  const validDataraKey = /^dtr_[A-Za-z0-9_-]{1,196}$/.test(dataraKey);
+  const validDataraKey = /^(?:dtr|dta)_[A-Za-z0-9_-]{1,196}$/.test(dataraKey);
   const validClientKey = clientProvider === 'datara'
-    ? /^dtr_[A-Za-z0-9_-]{1,196}$/.test(clientKey)
+    ? /^(?:dtr|dta)_[A-Za-z0-9_-]{1,196}$/.test(clientKey)
     : ['nvidia', 'openrouter', 'anthropic'].includes(clientProvider) && /^[A-Za-z0-9._~+/=-]{16,1024}$/.test(clientKey);
   const needsGate = providers.some(provider => provider.id !== 'nvidia' && provider.key);
   const authorized = hasValidAccess(req);

@@ -17,20 +17,21 @@
   function sync() {
     const id = provider.value, datara = id === 'datara';
     key.value = providerKeys[id] || '';
-    key.disabled = false;
-    key.placeholder = datara ? 'dtr_…' : 'Paste your provider key';
-    find('apiKeyField').hidden = false;
-    find('apiKeyField').querySelector('label').textContent = datara ? 'DATARA API key' : 'API key';
+    key.disabled = datara;
+    key.placeholder = datara ? 'Connect from DATARA' : 'Paste your provider key';
+    find('apiKeyField').hidden = datara;
     find('dataraProviderNote').hidden = !datara;
     custom.hidden = id !== 'custom';
     tokenField.hidden = true;
     tokenInput.value = '';
     server.textContent = 'Server access';
     save.textContent = 'Save key';
+    save.hidden = datara;
+    remove.textContent = datara ? 'Disconnect' : 'Remove';
     remove.hidden = false;
     remove.disabled = !providerKeys[id];
-    server.hidden = id === 'custom';
-    status.textContent = providerKeys[id] ? 'A key is saved in this tab.' : datara ? 'Enter your DATARA key to connect the Brain.' : 'Enter your key, or use server access if available.';
+    server.hidden = id === 'custom' || datara;
+    status.textContent = datara ? providerKeys.datara ? 'Connected for this browser tab. Choose the model on DATARA.' : 'Open DATARA, choose a model, then connect JARVIS there.' : providerKeys[id] ? 'A key is saved in this tab.' : 'Enter your key, or use server access if available.';
     if (id === 'custom') {
       find('customApiName').value = customProvider.name || '';
       find('customApiBase').value = customProvider.baseUrl || '';
@@ -48,9 +49,10 @@
   provider.onchange = sync;
   save.onclick = () => {
     const id = provider.value;
+    if (id === 'datara') { status.textContent = 'Manage the key and model on DATARA, then connect JARVIS from there.'; return; }
     const value = key.value.trim();
-    if (id === 'datara' ? !/^dtr_[A-Za-z0-9_-]{1,196}$/.test(value) : !/^[A-Za-z0-9._~+/=-]{16,1024}$/.test(value)) {
-      status.textContent = id === 'datara' ? 'Enter a valid DATARA key beginning with dtr_.' : 'Enter a valid API key (16–1024 characters, no spaces).'; return;
+    if (!/^[A-Za-z0-9._~+/=-]{16,1024}$/.test(value)) {
+      status.textContent = 'Enter a valid API key (16–1024 characters, no spaces).'; return;
     }
     if (id === 'custom') {
       let url;

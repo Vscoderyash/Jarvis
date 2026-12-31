@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fetchDataraKnowledge, isValidDataraKey } from './datara.js';
+import { buildDataraChatRequest, dataraChatText, fetchDataraKnowledge, isValidDataraKey, verifyDataraKey } from './datara.js';
 
 describe('DATARA Brain connection', () => {
   it('accepts DATARA keys and rejects other provider keys', () => {
     expect(isValidDataraKey('dtr_Abcdefghijklmnopqrstuvwxyz0123456789_-')).toBe(true);
+    expect(isValidDataraKey('dta_Abcdefghijklmnopqrstuvwxyz0123456789_-')).toBe(true);
     expect(isValidDataraKey('sk_openrouter_key_123456789')).toBe(false);
     expect(isValidDataraKey('dtr_')).toBe(false);
   });
@@ -22,5 +23,34 @@ describe('DATARA Brain connection', () => {
     const key = 'dtr_Abcdefghijklmnopqrstuvwxyz0123456789_-';
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ detail: `Invalid key ${key}` }), { status: 401 }));
     await expect(fetchDataraKnowledge({ key, messages: [{ role: 'user', content: 'Hi' }], fetchImpl })).rejects.toThrow('DATARA Brain returned 401: Invalid key [redacted]');
+  });
+
+  it('extracts a regular DATARA JSON chat reply for JARVIS output', () => {
+    expect(dataraChatText({ choices: [{ message: { content: 'Hello from DATARA.' } }] })).toBe('Hello from DATARA.');
+    expect(dataraChatText({ choices: [] })).toBe('');
+  });
+
+  it('sends DATARA bounded, non-streaming chat requests', () => {
+    const request = buildDataraChatRequest({ model: 'datara-coder-1m', messages: [{ role: 'user', content: 'x'.repeat(9000) }], maxTokens: 500, temperature: 4 });
+    expect(request).toMatchObject({ model: 'datara-coder-1m', max_tokens: 128, temperature: 1.5, stream: false });
+    expect(request.messages[0].content).toHaveLength(8000);
+  });
+
+  it('validates a key against DATARA personal account before connecting', async () => {
+    const key = 'dtr_Abcdefghijklmnopqrstuvwxyz0123456789_-';
+    const fetchImpl = vi.fn(async () => new Response('{}', { status: 200 }));
+    await expect(verifyDataraKey(key, fetchImpl)).resolves.toBe(true);
+    const [url, request] = fetchImpl.mock.calls[0];
+    expect(url).toContain('/api/personal/me');
+    expect(request.headers.Authorization).toBe(`Bearer ${key}`);
+    await expect(verifyDataraKey('bad-key', fetchImpl)).resolves.toBe(false);
+  });
+
+  it('verifies temporary JARVIS tokens through the scoped DATARA endpoint', async () => {
+    const token = 'dta_Abcdefghijklmnopqrstuvwxyz0123456789_-';
+    const fetchImpl = vi.fn(async () => new Response('{}', { status: 200 }));
+    await expect(verifyDataraKey(token, fetchImpl)).resolves.toBe(true);
+    expect(fetchImpl.mock.calls[0][0]).toContain('/api/personal/jarvis/verify');
+    expect(fetchImpl.mock.calls[0][1].method).toBe('POST');
   });
 });

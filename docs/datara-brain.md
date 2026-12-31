@@ -1,17 +1,17 @@
-# Connect DATARA Brain to JARVIS
+# Connect DATARA to JARVIS
 
-DATARA and JARVIS remain separate websites. JARVIS can use DATARA as an optional evidence source, or send a chat directly to a DATARA model.
+DATARA and JARVIS remain separate websites. Choose the model and generation settings on DATARA, then chat with that DATARA model in JARVIS.
 
-## Add your DATARA API key
+## Connect once per browser tab
 
-1. In JARVIS, open **API keys** and choose **DATARA Brain**.
-2. Paste the DATARA API key that starts with `dtr_`, then choose **Save key**.
-3. The key is kept in the current browser tab's session storage. It is sent only to the JARVIS API route, which sends it to the configured DATARA API.
+1. Open DATARA's **Connect an app** page at `/claude`.
+2. Create a DATARA key or connect an existing `dtr_` key on that page.
+3. Choose a deployed DATARA model, maximum reply tokens, and temperature.
+4. Select **Connect JARVIS chat**. DATARA creates a random one-time code valid for two minutes and sends it to the JARVIS tab with `postMessage`; the permanent key is not sent to JARVIS or put in a URL.
+5. JARVIS exchanges the code with DATARA's server. DATARA returns a scoped `dta_` connection token, valid for eight hours, together with the selected model and generation settings. JARVIS keeps the token in that browser tab's session storage and the selected settings as profile UI state.
 
-With NVIDIA, Anthropic, OpenRouter, or a custom chat model selected, turn on **DATARA context**. JARVIS sends the recent conversation to DATARA retrieval and adds the returned source evidence to the selected model's system context. Retrieved text is treated as untrusted evidence. The selected chat provider writes the answer.
+Use JARVIS's model menu to chat. To change the DATARA model or generation settings, make the change on DATARA and select **Connect JARVIS chat** again. DATARA currently returns complete JSON responses rather than token-by-token streams. JARVIS forwards each completed answer to its chat view. The DATARA API caps output at 128 tokens.
 
-To use DATARA directly, select **DATARA Brain** in the provider menu and choose an available DATARA model, such as `datara-brain` or `datara-coder-1m`. DATARA accepts at most 128 generated tokens per request. Its API key is still required.
+The temporary connection token can call DATARA chat completions only for the model, token limit, and temperature selected on DATARA, and check its own connection status. It cannot access personal collections, key management, or MCP tools. On DATARA, select **Revoke JARVIS access** to invalidate every active connection token. Rotating or revoking the permanent DATARA key also invalidates them. Disconnecting from JARVIS removes the token from that browser tab; it remains valid until DATARA revokes it or its eight-hour expiry.
 
-If Brain retrieval is temporarily unavailable, JARVIS lets the selected chat model answer without DATARA evidence and shows that context was unavailable. If JARVIS is configured with a server-side `DATARA_API_KEY`, configure `JARVIS_ACCESS_TOKEN` too; server-owned keys remain behind JARVIS's access gate.
-
-The JARVIS website connection is in `api/datara.js`, `api/chat.js`, `api/models.js`, and `assets/jarvis-provider-dialog.js`. The browser extension and Desktop use their own request paths and do not inherit this website setting.
+JARVIS accepts the one-time code only from `https://datara-xi.vercel.app` and rate limits code exchange. DATARA validates and enforces the model settings bound to the connection. DATARA stores only hashes of connection codes and tokens. The optional server-side `DATARA_API_KEY` setting remains available for a private JARVIS deployment and still requires `JARVIS_ACCESS_TOKEN`. The browser extension and Desktop use separate request paths and do not inherit this website connection.
