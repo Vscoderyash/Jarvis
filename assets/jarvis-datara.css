@@ -1,0 +1,4 @@
+.brain-toggle{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 9px;border-radius:999px;color:var(--mut);font:500 12px var(--ui);white-space:nowrap;cursor:pointer}
+.brain-toggle:hover{background:var(--hov);color:var(--txt)}
+.brain-toggle input{accent-color:#8b7bff;margin:0}
+.brain-toggle:has(input:checked){color:var(--txt);background:var(--hov)}

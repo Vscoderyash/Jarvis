@@ -1,6 +1,7 @@
 const { timingSafeEqual } = require('node:crypto');
 
 const CACHE_MS = 5 * 60 * 1000;
+const DATARA_BASE = (process.env.DATARA_BASE_URL || 'https://datara-xi.vercel.app/v1').replace(/\/+$/, '');
 const RETIRED_NVIDIA_MODELS = new Set(['meta/llama-3.1-8b-instruct', 'meta/llama-3.1-70b-instruct', 'meta/llama-3.3-70b-instruct', 'nvidia/llama-3.3-nemotron-super-49b-v1.5', 'mistralai/mistral-large-2-instruct', 'qwen/qwen2.5-coder-32b-instruct', '01-ai/yi-large']);
 const cache = new Map();
 
@@ -20,7 +21,7 @@ async function getModels(id, key, authorized, skipCache = false) {
 
   const base = id === 'nvidia'
     ? (process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, '')
-    : id === 'openrouter' ? 'https://openrouter.ai/api/v1' : 'https://api.anthropic.com';
+    : id === 'openrouter' ? 'https://openrouter.ai/api/v1' : id === 'anthropic' ? 'https://api.anthropic.com' : DATARA_BASE;
   const url = id === 'anthropic' ? `${base}/v1/models?limit=1000` : `${base}/models`;
   const headers = id === 'anthropic'
     ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' }
@@ -38,14 +39,14 @@ async function getModels(id, key, authorized, skipCache = false) {
   models = models.map(model => ({
     id: typeof model.id === 'string' ? model.id : '',
     name: (typeof model.name === 'string' ? model.name : typeof model.display_name === 'string' ? model.display_name : model.id || '').slice(0, 120),
-    supportsImages: id === 'nvidia' ? /(vision|vl)/i.test(model.id || '') : id === 'anthropic' ? Boolean(model.capabilities?.image_input?.supported) : Array.isArray(model.architecture?.input_modalities) && model.architecture.input_modalities.includes('image'),
+    supportsImages: id === 'nvidia' ? /(vision|vl)/i.test(model.id || '') : id === 'anthropic' ? Boolean(model.capabilities?.image_input?.supported) : id === 'datara' ? false : Array.isArray(model.architecture?.input_modalities) && model.architecture.input_modalities.includes('image'),
   })).filter(model => model.id && model.id.length <= 200);
   if (id === 'nvidia') {
     models = models.filter(model => !RETIRED_NVIDIA_MODELS.has(model.id) && !/(embed|rerank|reward|guard|safety|parse|nv-)/i.test(model.id));
   }
   if (id === 'openrouter') models = models.slice(0, 300);
   if (id === 'anthropic') models = models.filter(model => /^claude-/i.test(model.id));
-  const preferred = id === 'nvidia' ? 'nvidia/nemotron-3.5-bolt-e4b' : id === 'anthropic' ? 'haiku' : '';
+  const preferred = id === 'nvidia' ? 'nvidia/nemotron-3.5-bolt-e4b' : id === 'anthropic' ? 'haiku' : id === 'datara' ? 'datara-brain' : '';
   models.sort((a, b) => Number(b.id.toLowerCase().includes(preferred)) - Number(a.id.toLowerCase().includes(preferred)) || a.name.localeCompare(b.name));
   if (!skipCache) cache.set(id, { at: Date.now(), models });
   return models;
@@ -57,15 +58,20 @@ module.exports = async (req, res) => {
     { id: 'nvidia', name: 'NVIDIA', key: process.env.NVIDIA_API_KEY },
     { id: 'openrouter', name: 'OpenRouter', key: process.env.OPENROUTER_API_KEY },
     { id: 'anthropic', name: 'Anthropic', key: process.env.ANTHROPIC_API_KEY },
+    { id: 'datara', name: 'DATARA Brain', key: process.env.DATARA_API_KEY },
   ];
   const clientProvider = String(req.headers['x-jarvis-provider'] || '');
   const clientKey = String(req.headers['x-jarvis-provider-key'] || '');
-  const validClientKey = ['nvidia', 'openrouter', 'anthropic'].includes(clientProvider) && /^[A-Za-z0-9._~+/=-]{16,1024}$/.test(clientKey);
+  const dataraKey = String(req.headers['x-jarvis-datara-key'] || '');
+  const validDataraKey = /^dtr_[A-Za-z0-9_-]{1,196}$/.test(dataraKey);
+  const validClientKey = clientProvider === 'datara'
+    ? /^dtr_[A-Za-z0-9_-]{1,196}$/.test(clientKey)
+    : ['nvidia', 'openrouter', 'anthropic'].includes(clientProvider) && /^[A-Za-z0-9._~+/=-]{16,1024}$/.test(clientKey);
   const needsGate = providers.some(provider => provider.id !== 'nvidia' && provider.key);
   const authorized = hasValidAccess(req);
   const results = await Promise.all(providers.map(async provider => {
-    const ownKey = validClientKey && clientProvider === provider.id;
-    const key = ownKey ? clientKey : provider.key;
+    const ownKey = provider.id === 'datara' ? validDataraKey || validClientKey && clientProvider === provider.id : validClientKey && clientProvider === provider.id;
+    const key = provider.id === 'datara' && validDataraKey ? dataraKey : ownKey ? clientKey : provider.key;
     if (!key) return { id: provider.id, name: provider.name, configured: false, locked: false, models: [] };
     const locked = !ownKey && provider.id !== 'nvidia' && (!process.env.JARVIS_ACCESS_TOKEN || !authorized);
     if (locked) return { id: provider.id, name: provider.name, configured: true, locked: true, models: [] };
@@ -76,7 +82,6 @@ module.exports = async (req, res) => {
       return { id: provider.id, name: provider.name, configured: true, locked: false, models: [], error: 'Could not load models. Check the provider key.' };
     }
   }));
-  results.push({ id: 'datara', name: 'DATARA Brain', configured: true, locked: false, models: [{ id: 'datara-brain', name: 'DATARA Brain · retrieval only', supportsImages: false }] });
   res.setHeader('Cache-Control', 'private, no-store');
   return res.status(200).json({ providers: results, accessRequired: needsGate, accessConfigured: Boolean(process.env.JARVIS_ACCESS_TOKEN), accessGranted: !needsGate || authorized });
 };

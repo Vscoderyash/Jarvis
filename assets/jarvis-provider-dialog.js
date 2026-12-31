@@ -17,18 +17,20 @@
   function sync() {
     const id = provider.value, datara = id === 'datara';
     key.value = providerKeys[id] || '';
-    key.disabled = datara;
-    find('apiKeyField').hidden = datara;
+    key.disabled = false;
+    key.placeholder = datara ? 'dtr_…' : 'Paste your provider key';
+    find('apiKeyField').hidden = false;
+    find('apiKeyField').querySelector('label').textContent = datara ? 'DATARA API key' : 'API key';
     find('dataraProviderNote').hidden = !datara;
     custom.hidden = id !== 'custom';
     tokenField.hidden = true;
     tokenInput.value = '';
     server.textContent = 'Server access';
-    save.textContent = datara ? 'Use DATARA Brain' : 'Save key';
-    remove.hidden = datara;
+    save.textContent = 'Save key';
+    remove.hidden = false;
     remove.disabled = !providerKeys[id];
-    server.hidden = datara || id === 'custom';
-    status.textContent = datara ? 'No API key is needed.' : providerKeys[id] ? 'A key is saved in this tab.' : 'Enter your key, or use server access if available.';
+    server.hidden = id === 'custom';
+    status.textContent = providerKeys[id] ? 'A key is saved in this tab.' : datara ? 'Enter your DATARA key to connect the Brain.' : 'Enter your key, or use server access if available.';
     if (id === 'custom') {
       find('customApiName').value = customProvider.name || '';
       find('customApiBase').value = customProvider.baseUrl || '';
@@ -46,13 +48,9 @@
   provider.onchange = sync;
   save.onclick = () => {
     const id = provider.value;
-    if (id === 'datara') {
-      selectedProvider = id; selectedModel = 'datara-brain';
-      saveComposerSettings(); dialog.close(); void loadModels(); return;
-    }
     const value = key.value.trim();
-    if (!/^[A-Za-z0-9._~+/=-]{16,1024}$/.test(value)) {
-      status.textContent = 'Enter a valid API key (16–1024 characters, no spaces).'; return;
+    if (id === 'datara' ? !/^dtr_[A-Za-z0-9_-]{1,196}$/.test(value) : !/^[A-Za-z0-9._~+/=-]{16,1024}$/.test(value)) {
+      status.textContent = id === 'datara' ? 'Enter a valid DATARA key beginning with dtr_.' : 'Enter a valid API key (16–1024 characters, no spaces).'; return;
     }
     if (id === 'custom') {
       let url;
@@ -69,7 +67,13 @@
       if (id === 'custom') sessionStorage.setItem(profileKey(CUSTOM_PROVIDER_KEY), JSON.stringify(customProvider));
       const next = { ...providerKeys, [id]:value };
       sessionStorage.setItem(profileKey(PROVIDER_KEYS_KEY), JSON.stringify(next));
-      providerKeys = next; selectedProvider = id; selectedModel = '';
+      providerKeys = next;
+      if (id === 'datara') {
+        dataraKnowledgeEnabled = true;
+        find('dataraKnowledgeToggle').checked = true;
+      } else {
+        selectedProvider = id; selectedModel = '';
+      }
       saveComposerSettings(); dialog.close(); void loadModels();
     } catch { status.textContent = 'Could not save settings in this browser tab.'; }
   };
@@ -77,7 +81,14 @@
     const next = { ...providerKeys }; delete next[provider.value];
     try {
       sessionStorage.setItem(profileKey(PROVIDER_KEYS_KEY), JSON.stringify(next));
-      providerKeys = next; sync(); status.textContent = 'Key removed.'; void loadModels();
+      providerKeys = next;
+      if (provider.value === 'datara') {
+        dataraKnowledgeEnabled = false;
+        find('dataraKnowledgeToggle').checked = false;
+        if (selectedProvider === 'datara') { selectedProvider = 'nvidia'; selectedModel = ''; }
+        saveComposerSettings();
+      }
+      sync(); status.textContent = 'Key removed.'; void loadModels();
     } catch { status.textContent = 'Could not update browser storage.'; }
   };
   server.onclick = () => {
