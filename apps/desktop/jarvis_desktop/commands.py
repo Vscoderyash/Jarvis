@@ -89,13 +89,19 @@ def parse(text: str):
     if re.fullmatch(r"what('s| is) (the )?(date|day)( today)?", low): return {"tool": "system_info", "args": {"what": "date"}}
     if re.fullmatch(r"(what('s| is) )?(the )?battery( level| status)?( now)?", low): return {"tool": "system_info", "args": {"what": "battery"}}
     if re.fullmatch(r"(how('s| is) )?(the )?(cpu|memory|ram|system)( usage| status)?", low): return {"tool": "system_info", "args": {"what": "cpu"}}
-    if (m := re.fullmatch(r"(?:set )?volume (?:to )?(\d{1,3})(?: percent|%)?", low)): return {"tool": "volume", "args": {"op": "set", "n": min(100, int(m[1]))}}
+    if re.fullmatch(r"(?:check|scan)(?: for)? (?:malware|viruses|virus)|(?:run|start) (?:a )?(?:quick )?(?:malware|virus|defender) scan|check (?:my )?(?:laptop|computer|pc) for (?:malware|viruses)", low): return {"tool": "malware_scan", "args": {}}
+    if re.fullmatch(r"(?:what|which) apps are open|list (?:the )?(?:open|running) apps|show (?:the )?(?:open|running) apps|list open windows", low): return {"tool": "list_windows", "args": {}}
+    if (m := re.fullmatch(r"(?:(?:set|turn) (?:the )?(?:system )?)?volume (?:to )?(\d{1,3})(?: percent|%)?", low)): return {"tool": "volume", "args": {"op": "set", "n": min(100, int(m[1]))}}
     if (m := re.match(r"(?:set (?:a )?)?timer (?:for )?(.+)$", low)) and seconds(m[1]): return {"tool": "set_timer", "args": {"seconds": seconds(m[1]), "label": "Timer"}}
     if (m := re.match(r"remind me (?:in|after) (.+?) (?:to|about) (.+)$", low)) and seconds(m[1]): return {"tool": "set_timer", "args": {"seconds": seconds(m[1]), "label": m[2]}}
     if (m := re.match(r"remind me (?:to|about) (.+?) (?:in|after) (.+)$", low)) and seconds(m[2]): return {"tool": "set_timer", "args": {"seconds": seconds(m[2]), "label": m[1]}}
     if (m := re.match(r"(?:take a note|note|write down|jot down)(?: that)?[: ]+(.+)$", s, re.I)): return {"tool": "take_note", "args": {"text": m[1]}}
     if (m := re.match(r"(?:find|locate|search for) (?:the )?file (.+)$", s, re.I)): return {"tool": "find_file", "args": {"name": m[1]}}
     if (m := re.match(r"open (?:my |the )?(downloads|documents|desktop|pictures|music|videos|home)(?: folder)?$", low)): return {"tool": "open_folder", "args": {"name": m[1]}}
+    if (m := re.fullmatch(r"(?:open|go to|visit) (.+?) in (?:a )?new tab", s, re.I)):
+        target = m[1].strip()
+        if target.lower() in SITES or re.search(r"\.(com|org|net|in|io|ai|co|dev|app|edu|gov)\b", target, re.I):
+            return {"tool": "open_url", "args": {"url": SITES.get(target.lower(), target), "new_tab": True}}
     if BROWSER_HINT.search(low): return {"tool": "browser", "args": {"text": s}}
     if re.fullmatch(r"(show desktop|minimi[sz]e( (this |the )?(window|all))?)", low): return {"tool": "window", "args": {"op": "minimize" if "desktop" not in low else "desktop"}}
     if re.fullmatch(r"maxim[ia][sz]e( (this |the )?window)?", low): return {"tool": "window", "args": {"op": "maximize"}}

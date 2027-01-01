@@ -16,8 +16,10 @@ USE
  Click Voice off in Pip to start a hands-free conversation without repeating the wake word. Click Voice on to return to wake-word mode. Turning it on while JARVIS speaks stops the current voice output. The microphone pauses while JARVIS speaks to avoid hearing its own voice; use Stop to interrupt a task. Each microphone AI request gets a short acknowledgement from the local system voice while JARVIS works, and uses the quick reasoning path to skip a separate planning request. The final answer uses the configured voice. Set speech_end_ms in config.json to adjust the pause before a spoken phrase is processed (450–1500 ms).
  Say "Jarvis" then your command. After he answers you can keep talking for 12 seconds without repeating "Jarvis".
  Examples:
-   "Jarvis, open Notepad and type hello then press enter"     "volume up" / "set volume to 40" / "mute"
-   "open Chrome" / "open youtube" / "search for cheap flights" "pause" / "next song" / "take a screenshot"
+   "Jarvis, open Notepad and type hello then press enter"     "volume up" / "set volume to 45 percent" / "mute"
+   "open Chrome" / "open youtube in a new tab" / "search for cheap flights" "pause" / "next song" / "take a screenshot"
+   "check for malware" starts a Microsoft Defender quick scan on Windows; "what apps are open" lists visible windows.
+ Windows volume uses the Core Audio interface through Pycaw for an immediate exact percentage; if Pycaw is unavailable it falls back to media keys. Pycaw supports Python 3.10–3.14 on Windows. macOS and Linux use their available media keys.
    "set a timer for 10 minutes" / "remind me in 5 minutes to call mom" / "take a note buy milk"
    "what's the battery" / "what time is it" / "lock the screen" / "find file resume" / "open downloads folder"
    "click sign in" / "next tab" / "summarize this page"  (go to the browser extension when it is connected)
@@ -29,7 +31,7 @@ USE
  In Voice on mode, say “add a blue label saying Yash above my head” with Virtual Reality running. For a temporary desktop label say “put a red label saying Review at top left of the screen”. It appears for 15 seconds and can be dragged. Say “clear screen annotations” to remove it. Supported colors: red, blue, green, yellow, purple, white, orange, pink.
  Screen clicks and typing use the normal desktop input APIs and work in ordinary visible apps. Windows UAC, the lock screen, secure login surfaces, and apps that block automation remain controlled by the operating system or app. macOS needs Accessibility and Screen Recording permissions. Linux screen capture and input depend on the desktop session; Wayland may restrict global capture or input, so X11 is the supported path for broad desktop control.
  Safety: slam the mouse into a screen corner to abort any automation. Closing windows (Alt+F4) asks you to say "yes" first.
- Ctrl+Alt+Del and Task Manager shortcuts are blocked. It never runs shell commands or deletes files.
+ Ctrl+Alt+Del and Task Manager shortcuts are blocked. It never executes arbitrary spoken shell commands or deletes files. The fixed "check for malware" action requests a Microsoft Defender quick scan on Windows.
 
 TEACH IT  (it learns from you and remembers between sessions, saved in your JARVIS folder: memory.json)
  Shortcuts:   "Jarvis, when I say lunch time, open notepad then type eat lunch"   -> then just say "lunch time"
@@ -49,6 +51,7 @@ API ACCESS (401)
  Windows PowerShell (one time): [Environment]::SetEnvironmentVariable('JARVIS_ACCESS_TOKEN','<same token as Vercel>','User')
  Then close JARVIS Desktop and start it again. On macOS/Linux, export JARVIS_ACCESS_TOKEN='<same token as Vercel>' before starting JARVIS.
  The website route is /api/chat; a 401 means the route was reached but the local token is missing or does not match.
+ To route Desktop Pip through DATARA without putting its API key on the laptop, set DATARA_API_KEY and JARVIS_ACCESS_TOKEN in the JARVIS Vercel project. Set JARVIS_PROVIDER=datara in the Windows user environment and keep JARVIS_ACCESS_TOKEN there as above. Optionally set JARVIS_MODEL to a model ID returned by DATARA's /v1/models endpoint. Restart Desktop after changing environment values. DATARA requests use the API's 128-token maximum to avoid the previous 422 error. JARVIS_PROVIDER defaults to nvidia. The website, browser extension, and Desktop all call /api/chat, but their chat histories remain separate.
 
 VIRTUAL REALITY HAND CONTROL
  Say "virtual reality" to start the desktop camera. Pip shows the live, mirrored camera preview and the desktop app uses OS-level pointer and keyboard input, so the active cursor can move and act in any normal laptop application, not only browser pages. When Camera AI is on, ask "put Yash above my head" or "remove camera label" to add or clear a label in the preview; the face is tracked locally and the label is not drawn into other apps. Index-thumb pinch and release clicks; keep it pinched to drag. Middle-thumb pinch right-clicks, ring-thumb pinch double-clicks, and a V sign moved up/down scrolls the active app. Press K in the preview or say "air keyboard" to show the on-camera keyboard; focus a text field in the app, point at a key, and pinch to type. It supports numbers, letters, punctuation, Shift, Space, and Backspace, and never presses Enter. Say "browse mode" to return to pointer control. Say "pause virtual reality" to pause, "resume virtual reality" to continue, and "stop virtual reality" to stop. Press P to pause, K to switch modes, or Q to stop in the preview. These phrases work without saying the wake word first. The live preview and hand tracking run locally; the first use downloads the hand model. Pressing a screen corner triggers PyAutoGUI's failsafe. Cursor smoothing, jitter deadzone, pinch thresholds, required stable frames, scroll speed, and hand confidence can be tuned in config.json. UAC prompts, the Windows lock screen, and other secure desktop surfaces remain controlled by Windows.

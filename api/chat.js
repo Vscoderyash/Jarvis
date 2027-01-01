@@ -171,7 +171,7 @@ module.exports = async (req, res) => {
   const languageRule = replyLanguage ? `Reply to the user in ${replyLanguage}. Preserve code, URLs, identifiers, and required JSON keys/action values exactly.` : '';
   const power = ['quick', 'balanced', 'deep'].includes(body && body.power) ? body.power : body && body.smart ? 'deep' : 'balanced';
   const maxTokens = { quick: 1200, balanced: 3200, deep: 5200 }[power];
-  const dataraMaxTokens = Number.isInteger(body && body.dataraMaxTokens) ? Math.max(1, Math.min(128, body.dataraMaxTokens)) : 96;
+  const dataraMaxTokens = Number.isInteger(body && body.dataraMaxTokens) ? Math.max(1, Math.min(128, body.dataraMaxTokens)) : 128;
   const dataraTemperature = Number.isFinite(body && body.dataraTemperature) ? Math.max(0, Math.min(1.5, body.dataraTemperature)) : 0.2;
   const messages = (Array.isArray(body && body.messages) ? body.messages : []).filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string').slice(-12).map(m => ({ role: m.role, content: m.content.slice(0, 12000) }));
   const memories = Array.isArray(body && body.memories) ? body.memories.filter(item => typeof item === 'string').slice(0, 8).map(item => item.trim().slice(0, 1200)).filter(Boolean) : [];

@@ -63,7 +63,18 @@ class Brain:
         return "I paused because screen sharing was turned off. Re-enable it and say ‘continue’ if you want me to resume."
 
     def _http_llm(self, rules, payload):
-        body = {"mode": "raw", "provider": "nvidia", "smart": self.smart, "power": "deep" if self.smart else "quick", "system": rules, "messages": [{"role": "user", "content": rules + "\n\nINPUT:\n" + payload}]}
+        import os
+
+        provider = str(os.environ.get("JARVIS_PROVIDER", self.cfg.get("provider", "nvidia")) or "nvidia").strip().lower()
+        if provider not in ("nvidia", "openrouter", "anthropic", "datara"):
+            raise RuntimeError("JARVIS_PROVIDER must be nvidia, openrouter, anthropic, or datara.")
+        model = str(os.environ.get("JARVIS_MODEL", self.cfg.get("model", "")) or "").strip()
+        body = {"mode": "raw", "provider": provider, "smart": self.smart, "power": "deep" if self.smart else "quick", "system": rules, "messages": [{"role": "user", "content": rules + "\n\nINPUT:\n" + payload}]}
+        if model:
+            body["model"] = model
+        if provider == "datara":
+            # DATARA currently caps max_tokens at 128; the proxy also enforces this cap.
+            body["dataraMaxTokens"] = 128
         attachments = []
         if self.screen_enabled():
             if not self.screen_capture:
@@ -78,7 +89,6 @@ class Brain:
             attachments.append({"name": "camera-preview.jpg", "data": camera_frame})
         if attachments:
             body["attachments"] = attachments
-        import os
         import requests
 
         headers = {}

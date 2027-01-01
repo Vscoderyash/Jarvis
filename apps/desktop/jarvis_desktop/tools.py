@@ -96,9 +96,14 @@ class Tools:
         if exe: subprocess.Popen([exe]); return f"opened {name}"
         return f"I could not find an app called {name}"
 
-    def t_open_url(self, url):
+    def t_open_url(self, url, new_tab=False):
         if not re.match(r"^https?://", url): url = "https://" + url.strip().replace(" ", "")
-        if self.bridge and self.bridge.connected: return self.bridge.send_command("go to " + url) or "sent to the browser extension"
+        if self.bridge and self.bridge.connected:
+            command = f"open {url} in a new tab" if new_tab else "go to " + url
+            return self.bridge.send_command(command) or "sent to the browser extension"
+        if new_tab:
+            webbrowser.open_new_tab(url)
+            return f"opened {url} in a new tab"
         webbrowser.open(url); return f"opened {url}"
 
     def t_search_web(self, query):
@@ -227,6 +232,24 @@ class Tools:
         self.pg.press({"playpause": "playpause", "next": "nexttrack", "prev": "prevtrack"}[op]); return f"media {op}"
 
     def t_volume(self, op, n=None):
+        if WIN:
+            try:
+                from pycaw.pycaw import AudioUtilities
+                device = AudioUtilities.GetSpeakers()
+                if op == "mute":
+                    device.muted = not device.muted
+                    return "muted" if device.muted else "unmuted"
+                if op == "set":
+                    target = max(0, min(100, int(n or 0)))
+                    device.volume_percent = target
+                    return f"volume set to {target}%"
+                if op in ("up", "down"):
+                    current = int(round(device.volume_percent))
+                    target = max(0, min(100, current + (10 if op == "up" else -10)))
+                    device.volume_percent = target
+                    return f"volume set to {target}%"
+            except Exception as error:
+                self.log(f"Direct Windows volume control unavailable; using media keys ({error})")
         if op == "mute": self.pg.press("volumemute"); return "toggled mute"
         if op == "set":   # keys move ~2% per press: go to zero, then up
             for _ in range(50): self.pg.press("volumedown")
@@ -265,6 +288,28 @@ class Tools:
         if what == "battery":
             b = psutil.sensors_battery(); return "No battery found." if not b else f"Battery is at {int(b.percent)} percent, {'charging' if b.power_plugged else 'not charging'}."
         return f"CPU is at {psutil.cpu_percent(interval=0.5)} percent and memory is at {psutil.virtual_memory().percent} percent."
+
+    def t_malware_scan(self):
+        """Ask Microsoft Defender to run a quick scan without executing user-supplied commands."""
+        if not WIN:
+            return "The built-in malware scan command is available on Windows with Microsoft Defender."
+        powershell = shutil.which("powershell.exe") or shutil.which("powershell")
+        if not powershell:
+            return "I could not find Windows PowerShell to start the Defender scan."
+        try:
+            result = subprocess.run(
+                [powershell, "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", "Start-MpScan -ScanType QuickScan"],
+                capture_output=True, text=True, timeout=25,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        except subprocess.TimeoutExpired:
+            return "The Microsoft Defender quick scan was requested and may still be starting. Check Windows Security for its result."
+        except OSError as error:
+            return f"I could not start Microsoft Defender: {error}"
+        if result.returncode:
+            detail = re.sub(r"\s+", " ", result.stderr or result.stdout or "").strip()[:240]
+            return "Microsoft Defender could not start the quick scan." + (f" {detail}" if detail else "")
+        return "Microsoft Defender quick scan started. Check Windows Security for the result; I will not call the laptop clean until the scan finishes."
 
     def t_set_timer(self, seconds, label="Timer"):
         seconds = max(1, int(seconds))

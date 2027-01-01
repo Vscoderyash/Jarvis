@@ -276,14 +276,15 @@ class App:
         if tool.startswith("_") and tool not in ("_exit",): self.learn(tool, args); return
         if tool == "_exit": self.say(f"Goodbye, {self.cfg['address']}."); self.wait_quiet(); self.quit(); return
         if tool in ("open_url", "search_web") and self.bridge.connected and tool == "open_url":
-            self.say("Right away."); self.bridge.send_command("go to " + args["url"]); return
+            command = f"open {args['url']} in a new tab" if args.get("new_tab") else "go to " + args["url"]
+            self.say("Right away."); self.bridge.send_command(command); return
         if tool == "search_web" and self.bridge.connected:
             self.say("Searching."); self.bridge.send_command("search " + args["query"]); return
         labels = {"open_app": "Opening " + str(args.get("name", "app")), "open_url": "Opening website", "search_web": "Searching the web", "browser": "Working in the browser", "type_text": "Typing", "scroll": "Scrolling", "screenshot": "Taking a screenshot", "open_folder": "Opening a folder", "open_file": "Opening a file", "window": "Changing the active window"}
         if tool in labels: self.state("busy", labels[tool])
         result = self.tools.execute(tool, args)
         self.log(f"{tool} -> {result}")
-        if tool in ("system_info", "find_file", "screenshot"): self.say(result)
+        if tool in ("system_info", "find_file", "screenshot", "list_windows", "malware_scan"): self.say(result)
         elif tool == "browser": self.say("Done." if "sent" in result else result)
         elif tool in ACK: self.say(result if re.search(r"failed|could not|unknown|blocked|cancelled|not connected|no such", result, re.I) else "Done.")
         else: self.say(result)

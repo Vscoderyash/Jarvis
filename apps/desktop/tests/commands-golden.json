@@ -1,0 +1,26 @@
+[
+  {
+    "text": "check for malware",
+    "expected": {"tool": "malware_scan", "args": {}}
+  },
+  {
+    "text": "run a quick defender scan",
+    "expected": {"tool": "malware_scan", "args": {}}
+  },
+  {
+    "text": "what apps are open",
+    "expected": {"tool": "list_windows", "args": {}}
+  },
+  {
+    "text": "set the system volume to 45 percent",
+    "expected": {"tool": "volume", "args": {"op": "set", "n": 45}}
+  },
+  {
+    "text": "open youtube in a new tab",
+    "expected": {"tool": "open_url", "args": {"url": "https://www.youtube.com", "new_tab": true}}
+  },
+  {
+    "text": "open https://example.com in new tab",
+    "expected": {"tool": "open_url", "args": {"url": "https://example.com", "new_tab": true}}
+  }
+]
