@@ -31,6 +31,7 @@ from auto_improve import start as start_auto_improve  # noqa: E402
 
 DEFAULTS = {"api_url": "https://jarvisv02.vercel.app/api/chat", "address": "sir", "voice": "en-GB-RyanNeural", "speak": True, "speech_rate": "+0%", "system_speech_rate": 165, "whisper_model": "small",
             "language": "auto", "wake_word": "jarvis", "wake_required": True, "active_seconds": 12, "mic_device": None, "bridge_port": 8765, "ui_scale": 1.0, "max_steps": 12, "brain": "fast",
+            "brain_backend": "remote", "local_llm_url": "http://127.0.0.1:9931/v1/chat/completions", "local_model_id": "gemma-3-1b-it-qat-Q4_0", "local_llm_max_tokens": 384, "local_llm_timeout": 180,
             "vr_response": 0.4, "vr_deadzone": 0.003, "vr_scroll_speed": 1.0, "vr_pinch_press_ratio": 0.30, "vr_pinch_release_ratio": 0.48, "vr_stable_frames": 2, "vr_detection_confidence": 0.55, "vr_presence_confidence": 0.5, "vr_tracking_confidence": 0.5}
 WAKE_WORDS = ["jarvis", "jarvas", "jarves", "jervis", "javis", "jar vis", "jar this", "jar is", "garvis", "gar vis", "charvis", "travis", "service", "java is", "jarvic"]
 

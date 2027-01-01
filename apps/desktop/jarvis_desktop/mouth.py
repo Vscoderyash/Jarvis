@@ -45,6 +45,8 @@ class Mouth:
                     self.speaking.clear()
 
     def _speak(self, text):
+        if str(self.cfg.get("brain_backend", "remote")).casefold() == "local":
+            return self._system_voice(text)
         if self._no_edge: return self._system_voice(text)
         try:
             import edge_tts

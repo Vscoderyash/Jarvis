@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17191d">
+  <title>Offline AI for Pip · JARVIS</title>
+  <style>
+    :root{color-scheme:dark;--line:#343943;--text:#f2f4f8;--muted:#aeb5c1;--blue:#a9c6ff;--green:#a7e3bd}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#242b38 0,#17191d 55%);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}main{width:min(900px,calc(100% - 32px));margin:0 auto;padding:42px 0 72px}a{color:var(--blue);text-underline-offset:3px}header{margin-bottom:28px}header a{text-decoration:none;color:var(--muted)}h1{font-size:clamp(32px,6vw,52px);line-height:1.12;letter-spacing:-.04em;margin:24px 0 12px}h2{font-size:22px;line-height:1.3;margin:0 0 12px}p{margin:9px 0;color:var(--muted)}.lead{font-size:18px;max-width:720px}.panel{border:1px solid var(--line);border-radius:18px;background:#202329e8;padding:22px;margin:18px 0}.status{display:inline-flex;align-items:center;gap:8px;border:1px solid #50745e;border-radius:999px;background:#1d2b24;padding:5px 11px;color:var(--green);font-size:13px}.status:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.card{border:1px solid var(--line);border-radius:14px;padding:16px;background:#191b20}.card strong{display:block;font-size:18px;margin-bottom:4px}.steps{counter-reset:steps;list-style:none;padding:0;margin:10px 0}.steps li{counter-increment:steps;position:relative;padding:2px 0 20px 48px;color:var(--muted)}.steps li:before{content:counter(steps);position:absolute;left:0;top:0;width:30px;height:30px;border:1px solid #526b95;border-radius:50%;display:grid;place-items:center;color:var(--blue);font-weight:700}.steps li:last-child{padding-bottom:0}code,pre{font-family:ui-monospace,Consolas,monospace}code{color:#d6e3ff}pre{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#121418;padding:14px;color:#d8e1f3;white-space:pre-wrap}.note{border-left:3px solid #748cb6;padding-left:14px}.small{font-size:13px}.actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.button{display:inline-block;border-radius:10px;padding:10px 15px;background:#dce7ff;color:#151922;text-decoration:none;font-weight:650}.button.alt{background:#2c313a;color:var(--text);border:1px solid var(--line)}ul{color:var(--muted);padding-left:22px}li{margin:6px 0}footer{border-top:1px solid var(--line);margin-top:34px;padding-top:18px;color:var(--muted);font-size:13px}@media(max-width:600px){main{padding-top:24px}.panel{padding:17px}.lead{font-size:16px}}
+  </style>
+</head>
+<body>
+<main>
+  <header><a href="/">← Back to JARVIS</a></header>
+  <span class="status">Local model setup for Pip</span>
+  <h1>Give Pip a local brain</h1>
+  <p class="lead">JARVIS Desktop can send Pip’s text reasoning to a small language model running on your own computer. After the first download, the model can answer without a cloud model API. Pip can still use its existing desktop tools.</p>
+
+  <section class="panel">
+    <h2>What this build uses</h2>
+    <div class="grid">
+      <div class="card"><strong>1.0 billion</strong><p>Gemma 3 1B instruction model. These are the model’s learned parameters.</p></div>
+      <div class="card"><strong>About 720 MB</strong><p>The Q4 compressed model file. It is small enough to try on this laptop; CPU speed and available memory affect response time.</p></div>
+      <div class="card"><strong>Runs on Pip’s PC</strong><p>The request goes to a local address. The desktop website chat remains on its selected online provider.</p></div>
+    </div>
+    <p class="note">This is a pretrained model, not one trained from scratch on your laptop. A 10 GB download is not needed for one billion parameters. Extra storage is better used for a separate local knowledge library that Pip searches when needed.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Set it up on Windows</h2>
+    <ol class="steps">
+      <li><b>Install llama.cpp once.</b> Open PowerShell and run:<pre>winget install -e --id ggml.llamacpp</pre>Then close and reopen PowerShell so the installed command is available.</li>
+      <li><b>Start the model server.</b> Download and extract the JARVIS Desktop app, then double-click <code>start_local_model.bat</code>. The first run downloads the model file. Leave that window open while Pip uses it.</li>
+      <li><b>Switch Pip to local mode.</b> Open <code>JARVIS-Desktop/jarvis_desktop/config.json</code>, change <code>"brain_backend": "remote"</code> to <code>"brain_backend": "local"</code>, save it, and restart JARVIS Desktop.</li>
+      <li><b>Speak and use desktop actions.</b> Pip uses Windows’ built-in voice in local mode. Speech recognition also runs on-device after its Whisper or Vosk model has been downloaded once.</li>
+    </ol>
+    <div class="actions"><a class="button" href="/JARVIS-Desktop.zip" download>Download JARVIS Desktop</a><a class="button alt" href="https://huggingface.co/ggml-org/gemma-3-1b-it-qat-GGUF" target="_blank" rel="noopener noreferrer">Model details and files</a></div>
+    <p class="small">Read and follow the model’s <a href="https://ai.google.dev/gemma/terms" target="_blank" rel="noopener noreferrer">Gemma terms</a>. The launcher downloads the model from Hugging Face through llama.cpp on first run.</p>
+  </section>
+
+  <section class="panel">
+    <h2>How this saves API use</h2>
+    <p>JARVIS uses its instant command patterns for common actions. More involved requests go to the local 1B model, with the current task and relevant saved context. That keeps routine actions away from a paid text-generation API and avoids sending a full conversation archive for each desktop task.</p>
+    <p>The local model can plan with Pip’s existing tools for opening apps, typing, browser work, and other supported desktop actions. It does not give Pip unrestricted operating-system access: confirmation rules, secure Windows surfaces, and blocked shell or deletion actions still apply.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Current limits</h2>
+    <ul>
+      <li>This model is text-only in Pip. Turn Screen AI and Camera AI off while using local mode.</li>
+      <li>It does not know all of Wikipedia and cannot browse the web while offline.</li>
+      <li>A 1B model is much smaller than the large cloud systems. It can make mistakes, and this laptop’s CPU may make long answers slower.</li>
+      <li>The model and its runtime must be downloaded once. Speech models and Python packages also need their first setup download.</li>
+    </ul>
+    <p>For offline reference material, Kiwix offers downloadable Wikipedia editions. Its <code>mini</code>, <code>nopic</code>, and <code>maxi</code> editions trade coverage, pictures, and disk space; check the current size in the <a href="https://get.kiwix.org/en/solutions/catalog/" target="_blank" rel="noopener noreferrer">Kiwix catalog</a>. That library is separate from the language model and is not included in this JARVIS build.</p>
+  </section>
+
+  <footer>Local mode applies to Pip in JARVIS Desktop. The JARVIS website chat keeps using the provider selected in the website. To switch back, restore <code>"brain_backend": "remote"</code> and restart Pip.</footer>
+</main>
+</body>
+</html>
