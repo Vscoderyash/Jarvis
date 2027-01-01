@@ -62,79 +62,7 @@ class Brain:
         self.paused_goal = goal
         return "I paused because screen sharing was turned off. Re-enable it and say ‘continue’ if you want me to resume."
 
-    def _local_llm(self, rules, payload):
-        """Stream a text-only reply from a loopback llama.cpp server."""
-        from urllib.parse import urlparse
-        import requests
-
-        if self.screen_enabled() or self.camera_enabled():
-            raise RuntimeError("Local model mode is text-only. Turn off Screen AI and Camera AI, or switch back to the online provider for visual tasks.")
-        endpoint = str(self.cfg.get("local_llm_url", "http://127.0.0.1:9931/v1/chat/completions")).strip()
-        parsed = urlparse(endpoint)
-        if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
-            raise RuntimeError("The local model URL must point to an HTTP server on this computer.")
-        body = {
-            "model": str(self.cfg.get("local_model_id", "gemma-3-1b-it-qat-Q4_0")),
-            "messages": [{"role": "system", "content": rules},
-                         {"role": "user", "content": payload}],
-            "temperature": 0.2 if self.smart else 0.15,
-            "max_tokens": max(64, min(int(self.cfg.get("local_llm_max_tokens", 384)), 1024)),
-            "stream": True,
-        }
-        timeout = max(20, min(int(self.cfg.get("local_llm_timeout", 180)), 600))
-        try:
-            response = requests.post(endpoint, json=body, timeout=(5, timeout), stream=True)
-        except requests.RequestException as exc:
-            raise RuntimeError("Pip could not reach the local model. Start start_local_model.bat and retry.") from exc
-        with self._response_lock:
-            self._active_response = response
-        chunks = []
-        try:
-            if not response.ok:
-                detail = response.text[:500]
-                raise RuntimeError(f"The local model returned HTTP {response.status_code}: {detail}")
-            for raw_line in response.iter_lines():
-                if self.cancelled:
-                    return ""
-                if not raw_line:
-                    continue
-                line = raw_line.decode("utf-8", errors="replace") if isinstance(raw_line, bytes) else str(raw_line)
-                if not line.startswith("data:"):
-                    continue
-                data = line[5:].strip()
-                if data == "[DONE]":
-                    break
-                try:
-                    event = json.loads(data)
-                    delta = (event.get("choices") or [{}])[0].get("delta") or {}
-                    content = delta.get("content", "")
-                    if isinstance(content, str) and content:
-                        chunks.append(content)
-                except (ValueError, AttributeError, IndexError, TypeError):
-                    continue
-        except requests.RequestException as exc:
-            if self.cancelled:
-                return ""
-            raise RuntimeError("The local model stream stopped before it finished.") from exc
-        finally:
-            with self._response_lock:
-                if self._active_response is response:
-                    self._active_response = None
-            try:
-                response.close()
-            except Exception:
-                pass
-        answer = "".join(chunks).strip()
-        if not answer and not self.cancelled:
-            raise RuntimeError("The local model returned an empty reply. Check that the model finished loading.")
-        return answer
-
     def _http_llm(self, rules, payload):
-        backend = str(self.cfg.get("brain_backend", "remote")).casefold()
-        if backend == "local":
-            return self._local_llm(rules, payload)
-        if backend != "remote":
-            raise RuntimeError("brain_backend must be set to 'local' or 'remote' in config.json.")
         body = {"mode": "raw", "provider": "nvidia", "smart": self.smart, "power": "deep" if self.smart else "quick", "system": rules, "messages": [{"role": "user", "content": rules + "\n\nINPUT:\n" + payload}]}
         attachments = []
         if self.screen_enabled():

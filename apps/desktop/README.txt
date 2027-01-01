@@ -37,16 +37,8 @@ TEACH IT  (it learns from you and remembers between sessions, saved in your JARV
  Facts:       "remember that my name is Yash"  (never passwords, PINs or card details)
  Feedback:    after a task say "good job" (it repeats that approach) or "that was wrong" and tell it what to do instead; it applies this to similar tasks
  Manage:      "what have you learned", "forget lunch time", "forget everything". Copy memory.json to move your training to another PC.
- Brain:       config.json  "brain": "fast" (skips the separate plan call) or "smart" (plans first and uses deeper reasoning)
- Backend:     config.json  "brain_backend": "remote" (default) or "local" (Pip uses the on-device model server)
+ Brain:       config.json  "brain": "fast" (skips the separate plan call and uses the quick model) or "smart" (plans first and uses deeper reasoning)
  New abilities: focus a window by title, list windows, open a file, write to the clipboard.
-
-LOCAL OFFLINE MODEL FOR PIP
- 1. Install the local runtime once: open a terminal and run `winget install -e --id ggml.llamacpp`.
- 2. Double-click start_local_model.bat. On first start it downloads the Gemma 3 1B Q4 model (about 720 MB) and starts a server on this computer. Keep that window open. Later starts use the local model files without internet.
- 3. In jarvis_desktop/config.json set "brain_backend": "local", then restart Pip. Set it back to "remote" to use the configured JARVIS API again.
- The model request goes to 127.0.0.1 and does not use a JARVIS API token. Pip uses the built-in Windows voice in local mode. Speech recognition also runs locally after its Whisper or Vosk model has been downloaded. Pip still uses the existing desktop tools for apps, files, keyboard, browser and other actions; confirmations and Windows secure surfaces keep their existing rules. This local model is text-only, so turn Screen AI and Camera AI off while using it. The website chat continues to use its selected online provider.
- A 1B Q4 model is about 720 MB, not 10 GB. A useful 10 GB offline download should put the model beside a searchable knowledge library, with only relevant passages loaded into chat. It does not belong inside GitHub or the Vercel website bundle. The official Q4 model is pretrained; training a 1B foundation model from scratch is outside this laptop's CPU/RAM capacity. See the website's Offline AI guide for model links and current limitations.
 
 CONNECT THE BROWSER EXTENSION
  Install the JARVIS extension (jarvis-extension.zip), keep this app running. The extension popup will say
