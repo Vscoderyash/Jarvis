@@ -284,13 +284,15 @@ function chooseProvider(){
  const models=current&&current.models||[];modelSelect.replaceChildren();
  for(const model of models){const option=document.createElement('option');option.value=model.id;option.textContent=(model.name||model.id)+(model.supportsImages?' · Vision':'');option.title=model.id;modelSelect.appendChild(option)}
  const saved=models.some(model=>model.id===selectedModel)?selectedModel:'';
- const preferred=models.find(model=>selectedProvider==='nvidia'&&/nvidia\/nemotron-3\.5-bolt-e4b/i.test(model.id))||models.find(model=>selectedProvider==='anthropic'&&/haiku/i.test(model.id))||models[0];
- selectedModel=saved||(preferred&&preferred.id)||'';modelSelect.value=selectedModel;modelSelect.disabled=!models.length||selectedProvider==='datara';
+ const preferred=models.find(model=>selectedProvider==='nvidia'&&/nvidia\/nemotron-3\.5-bolt-e4b/i.test(model.id))||models.find(model=>selectedProvider==='anthropic'&&/haiku/i.test(model.id))||models.find(model=>selectedProvider==='datara'&&model.id==='datara-coder-10m')||models[0];
+ const connectedReadOnlyBrain=selectedProvider==='datara'&&providerKeys.datara?.startsWith('dta_')&&saved==='datara-brain';
+ selectedModel=(selectedProvider==='datara'&&saved==='datara-brain'&&!connectedReadOnlyBrain?'':saved)||(preferred&&preferred.id)||'';modelSelect.value=selectedModel;modelSelect.disabled=!models.length||selectedProvider==='datara';
  $('#powerSelect').hidden=selectedProvider==='datara';$('#dataraKnowledgeToggle').parentElement.hidden=selectedProvider==='datara'||!providerKeys.datara?.startsWith('dtr_');modelSelect.hidden=selectedProvider==='datara';modelSelect.title=selectedProvider==='datara'?'Choose the DATARA model on DATARA Connect':'Choose a model';
  saveComposerSettings();
  if(current&&current.locked)showModelNote('Provider access is locked. Set JARVIS_ACCESS_TOKEN on the server, then connect it here.');
  else if(current&&!current.configured)showModelNote(`Add ${current.id==='openrouter'?'OPENROUTER_API_KEY':'ANTHROPIC_API_KEY'} to the server environment to enable ${current.name}.`);
  else if(current&&current.error)showModelNote(current.error);
+ else if(selectedProvider==='datara'&&selectedModel==='datara-brain')showModelNote('This connection is set to DATARA Brain retrieval, which mainly returns source records. Reconnect from DATARA and choose datara-coder-10m for generated answers.');
  else if(!models.length)showModelNote('No models are available. Check the provider keys and reload the model list.');
  else showModelNote('');
 }

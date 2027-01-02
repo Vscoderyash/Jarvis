@@ -48,7 +48,7 @@ async function getModels(id, key, authorized, skipCache = false) {
   }
   if (id === 'openrouter') models = models.slice(0, 300);
   if (id === 'anthropic') models = models.filter(model => /^claude-/i.test(model.id));
-  const preferred = id === 'nvidia' ? 'nvidia/nemotron-3.5-bolt-e4b' : id === 'anthropic' ? 'haiku' : id === 'datara' ? 'datara-brain' : '';
+  const preferred = id === 'nvidia' ? 'nvidia/nemotron-3.5-bolt-e4b' : id === 'anthropic' ? 'haiku' : id === 'datara' ? 'datara-coder-10m' : '';
   models.sort((a, b) => Number(b.id.toLowerCase().includes(preferred)) - Number(a.id.toLowerCase().includes(preferred)) || a.name.localeCompare(b.name));
   if (!skipCache) cache.set(id, { at: Date.now(), models });
   return models;
@@ -60,7 +60,7 @@ module.exports = async (req, res) => {
     { id: 'nvidia', name: 'NVIDIA', key: process.env.NVIDIA_API_KEY },
     { id: 'openrouter', name: 'OpenRouter', key: process.env.OPENROUTER_API_KEY },
     { id: 'anthropic', name: 'Anthropic', key: process.env.ANTHROPIC_API_KEY },
-    { id: 'datara', name: 'DATARA Brain', key: process.env.DATARA_API_KEY },
+    { id: 'datara', name: 'DATARA', key: process.env.DATARA_API_KEY },
   ];
   const clientProvider = String(req.headers['x-jarvis-provider'] || '');
   const clientKey = String(req.headers['x-jarvis-provider-key'] || '');

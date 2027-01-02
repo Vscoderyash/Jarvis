@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildDataraChatRequest, dataraChatText, fetchDataraKnowledge, isValidDataraKey, verifyDataraKey } from './datara.js';
+import { DEFAULT_DATARA_CHAT_MODEL, buildDataraChatRequest, dataraChatText, fetchDataraKnowledge, isValidDataraKey, verifyDataraKey } from './datara.js';
 
 describe('DATARA Brain connection', () => {
+  it('defaults JARVIS chat to the conversational DATARA checkpoint', () => {
+    expect(DEFAULT_DATARA_CHAT_MODEL).toBe('datara-coder-10m');
+  });
+
   it('accepts DATARA keys and rejects other provider keys', () => {
     expect(isValidDataraKey('dtr_Abcdefghijklmnopqrstuvwxyz0123456789_-')).toBe(true);
     expect(isValidDataraKey('dta_Abcdefghijklmnopqrstuvwxyz0123456789_-')).toBe(true);

@@ -1,6 +1,6 @@
 // POST /api/chat { messages:[{role,content}] } -> streamed plain text
 const { readAttachments } = require('./attachments');
-const { DATARA_BASE, buildDataraChatRequest, dataraChatText, fetchDataraKnowledge, isValidDataraKey } = require('./datara');
+const { DATARA_BASE, DEFAULT_DATARA_CHAT_MODEL, buildDataraChatRequest, dataraChatText, fetchDataraKnowledge, isValidDataraKey } = require('./datara');
 const { timingSafeEqual } = require('node:crypto');
 const dns = require('node:dns/promises');
 const https = require('node:https');
@@ -206,7 +206,7 @@ module.exports = async (req, res) => {
   const needsNvidiaVision = provider === 'nvidia' && hasImages && (!requestedModel || !/(vision|\bvl\b)/i.test(requestedModel));
   const availableNvidiaModels = provider === 'nvidia' ? pick(live, agent || planner || !smart, planner ? false : smart, hasImages) : [];
   const models = provider === 'datara'
-    ? [requestedModel || 'datara-brain']
+    ? [requestedModel || DEFAULT_DATARA_CHAT_MODEL]
     : needsNvidiaVision
     ? pick(live, false, true, true)
     : requestedModel

@@ -1,4 +1,5 @@
 const DATARA_BASE = (process.env.DATARA_BASE_URL || 'https://datara-xi.vercel.app/v1').replace(/\/+$/, '');
+const DEFAULT_DATARA_CHAT_MODEL = 'datara-coder-10m';
 
 function isValidDataraKey(value) {
   return typeof value === 'string' && /^(?:dtr|dta)_[A-Za-z0-9_-]{1,196}$/.test(value);
@@ -65,4 +66,4 @@ async function fetchDataraKnowledge({ key, messages, signal, fetchImpl = fetch }
   return content.trim().slice(0, 8000);
 }
 
-module.exports = { DATARA_BASE, buildDataraChatRequest, dataraChatText, fetchDataraKnowledge, isValidDataraKey, verifyDataraKey };
+module.exports = { DATARA_BASE, DEFAULT_DATARA_CHAT_MODEL, buildDataraChatRequest, dataraChatText, fetchDataraKnowledge, isValidDataraKey, verifyDataraKey };
